@@ -827,7 +827,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "quest-1795975287857",
                 "title": "Ce jeune homme en vert",
                 "description": "Alors que vous vous préparez à partir, vous tombez de nouveau sur le mystérieux jeune homme qui s'entretenait plus tôt avec le dragon.\n",
-                "content": "Trouvez l'individu habillé en vert.\nÉcoutez le chant du barde.\nRemembrance : Grâce au chant du poète, vous découvrez l'histoire du « dragon du ciel »..."
+                "content": "Trouvez l'individu habillé en vert.\nÉcoutez le chant du barde.\nRemembrance : Grâce au chant du poète, vous découvrez l'histoire du « dragon du ciel »...\nParlez au mystérieux barde."
             }
         ],
         "comments": []
