@@ -2366,14 +2366,9 @@ document.addEventListener('keydown', (e) => {
 
 
 // --- QUÊTES D'ARCHONS : bibliothèque et éditeur indépendant ---
-const ARCHON_STORAGE_KEY = 'archive_teyvat_archon_quests_v1';
-let archonChapters = (() => {
-    try {
-        const saved = localStorage.getItem(ARCHON_STORAGE_KEY);
-        if (saved) return JSON.parse(saved);
-    } catch (e) { console.warn('Sauvegarde des quêtes illisible', e); }
-    return JSON.parse(JSON.stringify((LOCAL_GENSHIN_DATA && LOCAL_GENSHIN_DATA.archonQuests) || []));
-})();
+let archonChapters = JSON.parse(
+    JSON.stringify((LOCAL_GENSHIN_DATA && LOCAL_GENSHIN_DATA.archonQuests) || [])
+);
 let archonEditTarget = null;
 
 // Commentaires récupérés des annotations du document ODT d'origine.
@@ -2513,13 +2508,97 @@ function parseArchonCommentsFromEditor(value) {
     }).filter(note => note.text);
 }
 
+function replaceArchonQuestsInSource(source, chapters) {
+    const match = /\barchonQuests\s*:\s*\[/.exec(source);
+    if (!match) throw new Error('Tableau archonQuests introuvable dans data.js');
+
+    const start = match.index + match[0].length - 1;
+    let depth = 0;
+    let quote = null;
+    let escaped = false;
+    let lineComment = false;
+    let blockComment = false;
+
+    for (let i = start; i < source.length; i++) {
+        const c = source[i];
+        const next = source[i + 1];
+
+        if (lineComment) {
+            if (c === '\n') lineComment = false;
+            continue;
+        }
+        if (blockComment) {
+            if (c === '*' && next === '/') {
+                blockComment = false;
+                i++;
+            }
+            continue;
+        }
+        if (quote) {
+            if (escaped) escaped = false;
+            else if (c === '\\') escaped = true;
+            else if (c === quote) quote = null;
+            continue;
+        }
+
+        if (c === '/' && next === '/') {
+            lineComment = true;
+            i++;
+            continue;
+        }
+        if (c === '/' && next === '*') {
+            blockComment = true;
+            i++;
+            continue;
+        }
+        if (c === '"' || c === "'" || c === '`') {
+            quote = c;
+            continue;
+        }
+
+        if (c === '[') depth++;
+        if (c === ']') {
+            depth--;
+            if (depth === 0) {
+                const serialized = JSON.stringify(chapters, null, 4);
+
+                const formattedChapters = serialized.length > 2
+                    ? serialized.slice(2, -2)
+                    : '';
+
+                return source.slice(0, start + 1)
+                    + '\n' + formattedChapters.replace(/^\s+/, '    ') + '\n'
+                    + source.slice(i);
+            }
+        }
+    }
+
+    throw new Error('Fin du tableau archonQuests introuvable');
+}
 
 function saveArchonChapters() {
     try {
-        localStorage.setItem(ARCHON_STORAGE_KEY, JSON.stringify(archonChapters));
-        showToast('✅ Modifications des quêtes enregistrées dans ce navigateur.', false, 4500);
+        if (!HAS_SOURCE) {
+            throw new Error('Source data.js indisponible');
+        }
+
+        sourceBaseText = replaceArchonQuestsInSource(
+            sourceBaseText,
+            archonChapters
+        );
+
+        LOCAL_GENSHIN_DATA.archonQuests = JSON.parse(
+            JSON.stringify(archonChapters)
+        );
+
+        showToast(
+            '✅ Modifications enregistrées ! Tu peux télécharger data.js quand tu le souhaites.',
+            false,
+            6000
+        );
     } catch (e) {
-        showToast('❌ Sauvegarde impossible : espace de stockage insuffisant.', true, 6000);
+        console.error(e);
+        showToast('❌ Erreur : ' + e.message, true, 6000);
     }
 }
 function exportArchonChapters() {
@@ -2649,15 +2728,56 @@ function renderArchonQuests(grid) {
 
 
 
+    
     grid.innerHTML = `<div class="archon-page">
-        <header class="archon-page-head"><div><p class="archon-kicker">ARCHIVES DE TEYVAT</p><h1>Quêtes d’Archons</h1>
-        <p>Retrouve les chapitres, les objectifs et les dialogues de ton aventure.</p></div>
-        <div class="archon-tools">${canEdit ? '<button class="admin-btn primary" id="archonAddChapter">＋ Ajouter un chapitre</button>' : ''}
-        <button class="admin-btn" id="archonExport">⬇️ Exporter les quêtes</button>
-        ${canEdit ? '<button class="admin-btn" id="archonImportBtn">⬆️ Importer</button><input id="archonImportFile" type="file" accept=".json,application/json" hidden>' : ''}</div></header>
-        <input id="archonSearch" class="archon-search" type="search" placeholder="Rechercher dans les chapitres, quêtes et dialogues…" value="${escapeHtml(query)}">
-        ${chapterCards || '<p class="archon-empty">Aucun chapitre trouvé. Ajoute un chapitre pour commencer.</p>'}
+        <header class="archon-page-head">
+            <div>
+                <p class="archon-kicker">ARCHIVES DE TEYVAT</p>
+                <h1>Quêtes d’Archons</h1>
+                <p>Retrouve les chapitres, les objectifs et les dialogues de ton aventure.</p>
+            </div>
+
+            <input
+                id="archonSearch"
+                class="archon-search"
+                type="search"
+                placeholder="Rechercher dans les chapitres, quêtes et dialogues…"
+                value="${escapeHtml(query)}"
+            >
+        </header>
+
+        <div class="archon-chapters-container">
+            ${chapterCards || '<p class="archon-empty">Aucun chapitre trouvé. Ajoute un chapitre pour commencer.</p>'}
+        </div>
+
+        <div class="archon-tools archon-tools-bottom">
+            ${canEdit ? `
+                <button class="admin-btn primary" id="archonAddChapter">
+                    ＋ Ajouter un chapitre
+                </button>
+
+                <button class="admin-btn" id="archonDownloadData">
+                    ⬇️ Télécharger data.js
+                </button>
+
+                <button class="admin-btn" id="archonImportBtn">
+                    ⬆️ Importer
+                </button>
+
+                <input
+                    id="archonImportFile"
+                    type="file"
+                    accept=".json,application/json"
+                    hidden
+                >
+            ` : ''}
+
+            <button class="admin-btn" id="archonExport">
+                ⬇️ Exporter les quêtes
+            </button>
+        </div>
     </div>`;
+
 
     if (editing && grid.querySelector('.archon-editor')) {
         requestAnimationFrame(() => grid.querySelector('.archon-editor')?.scrollIntoView({behavior: 'smooth', block: 'center'}));
@@ -2674,6 +2794,18 @@ function renderArchonQuests(grid) {
         archonEditTarget = {ci,qi:null}; renderArchonQuests(grid);
     });
     grid.querySelector('#archonExport').addEventListener('click', exportArchonChapters);
+    const downloadDataBtn = grid.querySelector('#archonDownloadData');
+    if (downloadDataBtn) {
+        downloadDataBtn.addEventListener('click', () => {
+            try {
+                if (!HAS_SOURCE) throw new Error('Source data.js indisponible');
+                downloadDataJs();
+                showToast('✅ data.js téléchargé avec les dernières modifications.', false, 6000);
+            } catch (e) {
+                showToast('❌ Erreur : ' + e.message, true, 6000);
+            }
+        });
+    }        
     const importBtn = grid.querySelector('#archonImportBtn');
     const importFile = grid.querySelector('#archonImportFile');
     if (importBtn && importFile) importBtn.addEventListener('click', () => importFile.click());
