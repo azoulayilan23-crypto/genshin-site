@@ -10,7 +10,8 @@ const ADMIN_TAG_RE = /[ \t]*\/\/[ \t]*ajouté via Admin[ \t]*$/;
 const CUSTOM_STORAGE_KEYS = {
     characters: 'genshin_custom_chars',
     weapons: 'genshin_custom_weapons',
-    artifacts: 'genshin_custom_artifacts'
+    artifacts: 'genshin_custom_artifacts',
+    effects: 'genshin_custom_effects'   // effets globaux (valables pour tous les personnages)
 };
 
 // Noms portés par plusieurs personnages (Aether et Lumine : un par élément) : pour eux, l'identité inclut l'élément.
@@ -54,11 +55,11 @@ let sourceBaseText = HAS_SOURCE ? LOCAL_GENSHIN_SOURCE.toString() : '';
 // Texte de data.js tel qu'il a été chargé (sert à savoir si le fichier en ligne est plus récent)
 let loadedSourceText = sourceBaseText;
 
-const customItems = { characters: [], weapons: [], artifacts: [] };
+const customItems = { characters: [], weapons: [], artifacts: [], effects: [] };
 
 // Modifications en attente d'éléments DÉJÀ présents dans data.js : { originalKey, item }
 const CUSTOM_EDITS_KEY = 'genshin_custom_edits';
-const customEdits = { characters: [], weapons: [], artifacts: [] };
+const customEdits = { characters: [], weapons: [], artifacts: [], effects: [] };
 
 // Deux éléments identiques (l'ordre des clés n'a pas d'importance)
 // Ajouts en attente que vous avez choisi de garder définitivement : insérés SANS l'étiquette « ajouté via Admin »
@@ -144,6 +145,7 @@ function saveCustomEdits() {
     } catch (e) {}
 }
 if (typeof LOCAL_GENSHIN_DATA !== 'undefined') {
+    if (!Array.isArray(LOCAL_GENSHIN_DATA.effects)) LOCAL_GENSHIN_DATA.effects = [];   // data.js sans tableau « effects » : il sera créé au premier ajout
     Object.keys(CUSTOM_STORAGE_KEYS).forEach(category => {
         if (!LOCAL_GENSHIN_DATA[category]) return;
         let saved = [];
@@ -228,9 +230,35 @@ function isAdminMode() {
     } catch (e) {}
 })();
 
-(function hideAdminTabForVisitors() {
+function isLocalDevelopment() {
+    return location.protocol === 'file:' || ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
+}
+
+(function configureAdminTabVisibility() {
     const adminTab = document.querySelector('.tab-btn[data-tab="admin"]');
-    if (adminTab && !isAdminMode()) adminTab.style.display = 'none';
+    if (!adminTab) return;
+
+    // En local, le bouton reste visible même lorsque le mode Admin est verrouillé.
+    // Le mot de passe est demandé au clic ; sur le site en ligne, le fonctionnement par URL reste inchangé.
+    if (!isAdminMode() && !isLocalDevelopment()) {
+        adminTab.style.display = 'none';
+        return;
+    }
+
+    if (!isAdminMode() && isLocalDevelopment()) {
+        adminTab.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            const enteredCode = prompt('Mot de passe administrateur :');
+            if (enteredCode === null) return;
+            if (enteredCode === ADMIN_SECRET_CODE) {
+                try { localStorage.setItem(ADMIN_FLAG_KEY, '1'); } catch (e) {}
+                location.reload();
+            } else {
+                alert('Mot de passe incorrect.');
+            }
+        });
+    }
 })();
 
 let currentTab = 'characters';
@@ -359,7 +387,7 @@ function scanAdminLines(text) {
     const found = [];
     let category = null;
     lines.forEach((line, index) => {
-        const start = line.match(/^\s*(characters|weapons|artifacts)\s*:\s*\[/);
+        const start = line.match(/^\s*(characters|weapons|artifacts|effects)\s*:\s*\[/);
         if (start) { category = start[1]; return; }
         if (!category || !ADMIN_TAG_RE.test(line)) return;
         let item = null;
@@ -437,7 +465,23 @@ function locateInsertion(lines, category, item) {
     return { index: end, indent, marker: null, fixCommaAt: prev > start ? prev : -1 };
 }
 
+// data.js sans tableau « effects » : on le crée juste avant la fin de l'objet
+function ensureEffectsArray(text) {
+    const eol = text.includes('\r\n') ? '\r\n' : '\n';
+    const lines = text.split(/\r?\n/);
+    if (lines.some(l => /^\s*effects\s*:\s*\[/.test(l))) return text;
+    let close = -1;
+    for (let i = lines.length - 1; i >= 0; i--) { if (/^\s*\}\)\s*;?\s*$/.test(lines[i])) { close = i; break; } }
+    if (close < 0) return text;
+    let prev = close - 1;
+    while (prev >= 0 && (lines[prev].trim() === '' || /^\s*\/\//.test(lines[prev]))) prev--;
+    if (prev >= 0 && !/,\s*$/.test(lines[prev])) lines[prev] = lines[prev].replace(/\s+$/, '') + ',';
+    lines.splice(close, 0, '    effects: [', '    ]');
+    return lines.join(eol);
+}
+
 function insertItemIntoSource(text, category, item) {
+    if (category === 'effects') text = ensureEffectsArray(text);
     const eol = text.includes('\r\n') ? '\r\n' : '\n';
     const lines = text.split(/\r?\n/);
     const spot = locateInsertion(lines, category, item);
@@ -672,7 +716,8 @@ function adminBlock(nameKey, descKey, label, namePlaceholder) {
 const ADMIN_CATEGORIES = {
     characters: { icon: '👤', switchLabel: 'Personnage', nameLabel: 'Nom du personnage * :', saveLabel: 'Enregistrer le personnage', the: 'Le personnage' },
     weapons:    { icon: '⚔️', switchLabel: 'Arme',       nameLabel: 'Nom de l\'arme * :',      saveLabel: 'Enregistrer l\'arme',       the: 'L\'arme' },
-    artifacts:  { icon: '🧰', switchLabel: 'Artéfact',   nameLabel: 'Nom de l\'artéfact * :',  saveLabel: 'Enregistrer l\'artéfact',   the: 'L\'artéfact' }
+    artifacts:  { icon: '🧰', switchLabel: 'Artéfact',   nameLabel: 'Nom de l\'artéfact * :',  saveLabel: 'Enregistrer l\'artéfact',   the: 'L\'artéfact' },
+    effects:    { icon: '🔖', switchLabel: 'Effet global', nameLabel: 'Nom de l\'effet * :',   saveLabel: 'Enregistrer l\'effet global', the: 'L\'effet global' }
 };
 let adminCategory = 'characters';
 let adminMode = 'add';          // 'add' (ajouter) ou 'edit' (modifier un élément existant)
@@ -919,6 +964,20 @@ function collectArtifact(val) {
     };
 }
 
+// ---------- Effet global (valable pour tous les personnages) ----------
+function adminEffectFormHtml() {
+    return `
+        <div class="admin-grid">
+            ${adminTextField('name', ADMIN_CATEGORIES.effects.nameLabel, 'required')}
+            ${adminTextareaField('desc', 'Description de l\'effet :', 8)}
+        </div>
+        <p class="admin-hint">Un effet global se définit une seule fois ici. Ensuite, dans n'importe quel texte de personnage, sélectionnez un mot puis cliquez sur le bouton « 🌐 nom de l'effet » de la barre d'outils : le mot devient jaune souligné et ouvre cet effet. Si un personnage possède un effet associé du même nom, c'est le sien qui s'ouvre.</p>`;
+}
+
+function collectEffect(val) {
+    return { name: val('name'), desc: val('desc') };
+}
+
 // ---------- Enregistrement commun ----------
 // --- PUBLICATION AUTOMATIQUE SUR GITHUB (API « contents », jeton personnel stocké uniquement dans ce navigateur) ---
 const GITHUB_SETTINGS_KEY = 'genshin_github_sync';
@@ -1085,7 +1144,7 @@ function commitNewItem(category, item) {
 
     if (!HAS_SOURCE) {
         showToast('⚠️ « ' + item.name + ' » ajouté sur le site, mais le téléchargement est bloqué : votre data.js est à l\'ancien format et l\'export effacerait vos commentaires « //Pour Claude ». Utilisez « Convertir mon data.js » dans l\'Admin.', true, 12000);
-        document.querySelector(`.tab-btn[data-tab="${category}"]`).click();
+        document.querySelector(`.tab-btn[data-tab="${category === 'effects' ? 'admin' : category}"]`).click();
         return true;
     }
     const sync = githubReady(loadGithubSettings());
@@ -1097,7 +1156,7 @@ function commitNewItem(category, item) {
     } else {
         showToast(`✅ « ${item.name} » ajouté${where} ! Remplacez votre ancien data.js par le fichier téléchargé.`, false, 8000);
     }
-    document.querySelector(`.tab-btn[data-tab="${category}"]`).click();
+    document.querySelector(`.tab-btn[data-tab="${category === 'effects' ? 'admin' : category}"]`).click();
     return true;
 }
 
@@ -1139,7 +1198,7 @@ function commitEditedItem(category, original, newItem) {
         showToast('❌ Modification impossible : data.js n\'a pas pu être relu correctement.', true, 6000);
         return false;
     }
-    const tab = document.querySelector(`.tab-btn[data-tab="${category}"]`);
+    const tab = document.querySelector(`.tab-btn[data-tab="${category === 'effects' ? 'admin' : category}"]`);
     if (!hasPendingChanges()) {
         showToast(`ℹ️ « ${newItem.name} » est revenu à sa version d'origine : rien à enregistrer.`, false, 5000);
         if (tab) tab.click();
@@ -1220,7 +1279,7 @@ function adminToolbarHtml(category) {
             <label class="color-custom" title="Choisir une autre couleur">Autre
                 <input type="color" id="adminColorPicker" value="#4a90e2"></label>
             <button type="button" id="adminColorClear" class="admin-btn small">✖ Retirer la couleur</button>
-            ${category === 'characters' ? `<span class="admin-toolbar-sep"></span>
+            ${(category === 'characters' || category === 'effects') ? `<span class="admin-toolbar-sep"></span>
             <span class="admin-toolbar-label">🔖 Mot-clé :</span>
             <span id="adminKeywordButtons" class="kw-buttons"></span>
             <button type="button" id="adminKeywordClear" class="admin-btn small">✖ Retirer le mot-clé</button>` : ''}
@@ -1425,22 +1484,26 @@ function clearKeyword() {
 function refreshKeywordButtons(form) {
     const holder = form.querySelector('#adminKeywordButtons');
     if (!holder) return;
-    const names = [...new Set([...form.querySelectorAll('input[data-key^="effet"]')].map(el => el.value.trim()).filter(Boolean))];
+    const ownNames = [...new Set([...form.querySelectorAll('input[data-key^="effet"]')].map(el => el.value.trim()).filter(Boolean))];
+    // effets globaux déjà enregistrés (sauf celui en cours de saisie, pour ne pas se citer lui-même)
+    const editedName = (form.querySelector('[data-key="name"]') || {}).value;
+    const globalNames = getGlobalEffects().map(e => e.nom).filter(n => !ownNames.includes(n) && !(adminCategory === 'effects' && normalizeText(n) === normalizeText(editedName)));
+    const names = [...ownNames.map(n => ({ n, g: false })), ...globalNames.map(n => ({ n, g: true }))];
     holder.innerHTML = '';
     if (!names.length) {
         const hint = document.createElement('span');
         hint.className = 'admin-hint-inline';
-        hint.textContent = 'définissez d\'abord un effet (section « 🔖 Effets associés » plus bas)';
+        hint.textContent = adminCategory === 'effects' ? 'aucun autre effet global pour le moment' : 'définissez d\'abord un effet (section « 🔖 Effets associés » plus bas) ou créez un effet global';
         holder.appendChild(hint);
         return;
     }
-    names.forEach(name => {
+    names.forEach(({ n: name, g }) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'kw-btn';
         button.setAttribute('data-effet', name);
-        button.title = 'Rend le texte sélectionné jaune, souligné et cliquable : il ouvre l\'effet « ' + name + ' »';
-        button.textContent = name;
+        button.title = 'Rend le texte sélectionné jaune, souligné et cliquable : il ouvre l\'effet ' + (g ? 'global ' : '') + '« ' + name + ' »';
+        button.textContent = (g ? '🌐 ' : '') + name;
         holder.appendChild(button);
     });
 }
@@ -1669,7 +1732,7 @@ function mergeEditedItem(original, collected) {
 function buildEditedItem(form, category, original, ctx) {
     const val = makeFormVal(form, ctx);
     if (!val('name')) return null;
-    const collected = { characters: collectCharacter, weapons: collectWeapon, artifacts: collectArtifact }[category](val);
+    const collected = { characters: collectCharacter, weapons: collectWeapon, artifacts: collectArtifact, effects: collectEffect }[category](val);
     return mergeEditedItem(original, collected);
 }
 
@@ -1725,6 +1788,9 @@ function prefillForm(form, category, item) {
         ['name', 'type', 'rarity', 'obtention', 'main', 'sub', 'names'].forEach(k => setField(k, item[k]));
         setText('effect');
         setText('description');
+    } else if (category === 'effects') {
+        setField('name', item.name);
+        setText('desc');
     } else {
         ['name', 'type', 'rarity', 'obtention', 'set'].forEach(k => setField(k, item[k]));
         const m = /^Set de 2 pièce\(s\) : (.*) <br>Set de 4 pièce\(s\) : (.*)$/s.exec(item.effect || '');
@@ -1742,6 +1808,7 @@ function prefillForm(form, category, item) {
 function describeEditItem(category, item) {
     if (category === 'characters') return `${item.rarity || '?'}★ · ${getCharacterElement(item) || 'élément ?'}`;
     if (category === 'weapons') return `${item.type || 'type ?'} · ${item.rarity || '?'}★`;
+    if (category === 'effects') return 'effet global';
     return `${item.type || 'type ?'} · ${item.rarity || '?'}★ · ${(item.set || '').replace(/\s*:\s*$/, '')}`;
 }
 
@@ -1795,7 +1862,7 @@ function renderAdmin(grid) {
     const bannerHtml = (editing && adminEditTarget) ? `<div class="edit-banner">✏️ Modification de : <strong>${escapeHtml(adminEditTarget.name)}</strong>
             <button type="button" id="editCancelBtn" class="admin-btn small">↩️ Changer d'élément</button></div>` : '';
 
-    const formHtml = { characters: adminCharacterFormHtml, weapons: adminWeaponFormHtml, artifacts: adminArtifactFormHtml }[adminCategory]();
+    const formHtml = { characters: adminCharacterFormHtml, weapons: adminWeaponFormHtml, artifacts: adminArtifactFormHtml, effects: adminEffectFormHtml }[adminCategory]();
     const switchHtml = Object.entries(ADMIN_CATEGORIES).map(([cat, c]) =>
         `<button type="button" class="admin-switch-btn${cat === adminCategory ? ' active' : ''}" data-admin-cat="${cat}">${c.icon} ${c.switchLabel}</button>`
     ).join('');
@@ -1857,7 +1924,7 @@ function renderAdmin(grid) {
     refreshIconField(form);
     form.addEventListener('input', (e) => { if (e.target.matches('[data-key="iconPart"]')) refreshIconField(form); });
     form.addEventListener('change', (e) => { if (e.target.matches('[data-key="type"]')) refreshIconField(form); });
-    const collectors = { characters: collectCharacter, weapons: collectWeapon, artifacts: collectArtifact };
+    const collectors = { characters: collectCharacter, weapons: collectWeapon, artifacts: collectArtifact, effects: collectEffect };
 
     // Artéfacts : nom de set normalisé + bonus préremplis si le set existe déjà
     const setInput = form.querySelector('[data-key="set"]');
@@ -2212,23 +2279,50 @@ function closeEffectsPopup() {
     if (popup) popup.remove();
 }
 
-// Ouvre le panneau « Effets associés » du personnage, avec l'effet demandé déplié
+// Effets globaux : définis une seule fois (Admin → « Effet global »), valables pour tous les personnages
+function getGlobalEffects() {
+    return ((typeof LOCAL_GENSHIN_DATA !== 'undefined' && LOCAL_GENSHIN_DATA.effects) || [])
+        .filter(effect => effect && effect.name && String(effect.name).trim())
+        .map(effect => ({ nom: String(effect.name).trim(), desc: effect.desc || '' }));
+}
+
+// Effet portant ce nom : d'abord celui du personnage, sinon un effet global
+function findEffectByName(item, name) {
+    const wanted = normalizeText(name);
+    if (!wanted) return null;
+    const own = item ? getCharacterEffects(item) : [];
+    return own.find(e => normalizeText(e.nom) === wanted) || getGlobalEffects().find(e => normalizeText(e.nom) === wanted) || null;
+}
+
+function effectItemHtml(effect, open) {
+    return `<div class="effect-item${open ? ' open' : ''}" data-name="${escapeHtml(normalizeText(effect.nom))}">
+            <button type="button" class="effect-head"><span>${escapeHtml(effect.nom)}</span><span class="effect-chevron">⌃</span></button>
+            <div class="effect-body">${effect.desc || '<em>Aucune description.</em>'}</div></div>`;
+}
+
+// Ouvre le panneau « Effets associés » (item = personnage, ou null pour un effet global seul), avec l'effet demandé déplié
 function openEffectsPopup(item, effectName) {
-    const effects = getCharacterEffects(item);
+    const effects = item ? getCharacterEffects(item) : [];
+    const found = findEffectByName(item, effectName);
+    if (found && !effects.some(e => normalizeText(e.nom) === normalizeText(found.nom))) effects.push(found);   // effet global : ajouté à la liste
     if (!effects.length) {
         showToast('Aucun effet associé n\'est défini pour ce personnage.', true, 3500);
         return;
     }
-    const wanted = normalizeText(effectName);
-    let index = effects.findIndex(effect => normalizeText(effect.nom) === wanted);
-    if (index < 0) index = 0;   // mot-clé sans effet correspondant : on ouvre sur le premier
-    const ownerKey = itemKey('characters', item);
+    const index = found ? effects.findIndex(e => normalizeText(e.nom) === normalizeText(found.nom)) : 0;   // sans correspondance : on ouvre sur le premier
+    const ownerKey = item ? itemKey('characters', item) : '';
 
     const existing = document.getElementById('effectsPopup');
     if (existing && existing.querySelector('.effects-box').getAttribute('data-owner-key') === ownerKey) {
-        // déjà ouvert pour ce personnage (clic sur un mot-clé dans un effet) : on déplie l'effet visé
-        const target = existing.querySelectorAll('.effect-item')[index];
-        if (target) { target.classList.add('open'); target.scrollIntoView({ block: 'nearest' }); }
+        // déjà ouvert pour ce personnage (clic sur un mot-clé dans un effet) : on déplie l'effet visé, en l'ajoutant s'il manque
+        const list = existing.querySelector('.effects-list');
+        let target = [...list.querySelectorAll('.effect-item')].find(el => el.getAttribute('data-name') === normalizeText(effects[index].nom));
+        if (!target) {
+            list.insertAdjacentHTML('beforeend', effectItemHtml(effects[index], false));
+            target = list.lastElementChild;
+        }
+        target.classList.add('open');
+        target.scrollIntoView({ block: 'nearest' });
         return;
     }
     closeEffectsPopup();
@@ -2238,9 +2332,7 @@ function openEffectsPopup(item, effectName) {
     overlay.innerHTML = `<div class="effects-box" data-owner-key="${escapeHtml(ownerKey)}">
         <button type="button" class="effects-close" aria-label="Fermer">&times;</button>
         <h3 class="effects-title">Effets associés</h3>
-        <div class="effects-list">${effects.map((effect, i) => `<div class="effect-item${i === index ? ' open' : ''}">
-            <button type="button" class="effect-head"><span>${escapeHtml(effect.nom)}</span><span class="effect-chevron">⌃</span></button>
-            <div class="effect-body">${effect.desc || '<em>Aucune description.</em>'}</div></div>`).join('')}</div></div>`;
+        <div class="effects-list">${effects.map((effect, i) => effectItemHtml(effect, i === index)).join('')}</div></div>`;
     overlay.addEventListener('click', (e) => {
         if (e.target === overlay || e.target.closest('.effects-close')) { closeEffectsPopup(); return; }
         const head = e.target.closest('.effect-head');
@@ -2256,21 +2348,370 @@ document.addEventListener('click', (e) => {
     const target = e.target.closest ? e.target.closest('.kw, .effect-chip') : null;
     if (!target) return;
     const owner = target.closest('[data-owner-key]');
-    if (!owner) return;   // aperçu de l'Admin : pas de personnage associé
-    const item = (LOCAL_GENSHIN_DATA.characters || []).find(c => itemKey('characters', c) === owner.getAttribute('data-owner-key'));
-    if (!item) return;
+    const ownerKey = owner ? owner.getAttribute('data-owner-key') : '';
+    const item = ownerKey ? (LOCAL_GENSHIN_DATA.characters || []).find(c => itemKey('characters', c) === ownerKey) : null;
+    // Effet visé : d'abord l'attribut data-effet ; s'il est vide, « … » ou inconnu, on se base sur le texte cliqué
+    const attr = target.getAttribute('data-effet');
+    const clickedText = target.textContent;
+    const resolved = findEffectByName(item, attr) ? attr : (findEffectByName(item, clickedText) ? clickedText : null);
+    if (!item && !resolved) return;   // aperçu de l'Admin ou fiche sans effet correspondant : rien à ouvrir
     e.stopPropagation();
     e.preventDefault();
-    openEffectsPopup(item, target.getAttribute('data-effet'));
+    openEffectsPopup(item, resolved || attr);
 }, true);
 
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeEffectsPopup();
 });
 
+
+// --- QUÊTES D'ARCHONS : bibliothèque et éditeur indépendant ---
+const ARCHON_STORAGE_KEY = 'archive_teyvat_archon_quests_v1';
+let archonChapters = (() => {
+    try {
+        const saved = localStorage.getItem(ARCHON_STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+    } catch (e) { console.warn('Sauvegarde des quêtes illisible', e); }
+    return JSON.parse(JSON.stringify((LOCAL_GENSHIN_DATA && LOCAL_GENSHIN_DATA.archonQuests) || []));
+})();
+let archonEditTarget = null;
+
+// Commentaires récupérés des annotations du document ODT d'origine.
+// La migration ne les ajoute qu'une seule fois et ne remplace jamais les notes déjà personnalisées.
+const ARCHON_DEFAULT_COMMENTS = {
+    "quest-introduction": [
+        {
+            "anchor": "votre sœur",
+            "text": "Au début du jeux, on aura le choix entre 2 personnage principaux identiques.« Lumine » qui est le personnage principale féminin« Aether » qui est le personnageprincipale masculin.En fonction de qui on choisis, le mot « frère » sera remplacé par « sœur » et inversement… Pareilles pour quelques autres dialogues.J’ai donc fait le jeux avec Aether comme personnage principal."
+        }
+    ],
+    "quest-2": [
+        {
+            "anchor": "Quoi ? « Suspect » ?",
+            "text": "Paimon dira cette phrase après avoir choisis le dialogue «Ҫa me parait suspect… »"
+        }
+    ],
+    "quest-3": [
+        {
+            "anchor": "C’était quoi tout à l’heure ?",
+            "text": "Paimon dira cette phrase peut importe lequel des deux dialogues on choisis."
+        },
+        {
+            "anchor": "Bien sûr que non !",
+            "text": "Paimon dira cette phares après avoir choisis le dialogue « C’est normal de parler à des dragons chez vous ? »"
+        }
+    ],
+    "quest-4": [
+        {
+            "anchor": "« Pseudo »",
+            "text": "Si vous voyez ça, ça veut juste dire de mettre le pseudo que vous auriez choisis au commencement du jeux"
+        },
+        {
+            "anchor": "Paimon : Ҫa ne fait que deux mois",
+            "text": "Si on choisis le dialogue « C’est mon amie » Paimon dira :«Ҫa ne fait que deux mois qu’on voyage ensemble, mais…Nous sommes les meilleures amies du monde ! »Mais par contre, si on choisis le dialogue « C’est mon casse-croûte en cas d’urgence. » Paimon dira juste :« Hé ! C’est pas sympa ! je préfère encore être une mascotte ! »"
+        },
+        {
+            "anchor": "C’est vrai… Pardon.",
+            "text": "Amber dira cette phrase peut importe lequel des deux dialogues on choisis."
+        }
+    ],
+    "quest-5": [
+        {
+            "anchor": "Tant qu’on en parle…",
+            "text": "Paimon dira cette phrase peut importe lequel des deux dialogues on choisis."
+        }
+    ],
+    "quest-6": [
+        {
+            "anchor": "Ah oui ! Avant de vous emmener",
+            "text": "Amber dira cette phrase peut importe lequel des deux dialogues on choisis."
+        }
+    ],
+    "quest-7": [
+        {
+            "anchor": "Hum… Que diriez-vous",
+            "text": "Vous aurez ces phrase après avoir choisis le dialogue « Mais de rien ! Où est notre récompense ? »"
+        }
+    ],
+    "quest-8": [
+        {
+            "anchor": "Hé ! on doit participer",
+            "text": "Paimon dira cette phrase après avoir choisis le dialogue « Merci, je vous laisse faire dans ce cas. Où est l’auberge ? »"
+        },
+        {
+            "anchor": "Chevaliers de",
+            "text": "Jean dira cette phrase peut importe lequel des deux dialogues on choisis."
+        },
+        {
+            "anchor": "… Oui.",
+            "text": "Amber dira cette phrase peut importe lequel des deux dialogues on choisis"
+        }
+    ],
+    "quest-9": [
+        {
+            "anchor": "C’est ce que Lisa dit toujours",
+            "text": "Amber dira cette phrase peut importe lequel des deux dialogues on choisis."
+        }
+    ],
+    "quest-10": [
+        {
+            "anchor": "Quelque chose a dû se passer dans le temple",
+            "text": "Kaeya dira cette phrase peut importe lequel des deux dialogues on choisi."
+        },
+        {
+            "anchor": "Quelle assurance !",
+            "text": "Kaeya dira cette phrase après avoir choisis le dialogue « On y trouvera sans doute juste une floppée demonstres pas très futés. »"
+        },
+        {
+            "anchor": "Hahaha, une modestie digne d’un chevalier !",
+            "text": "Kaeya dira cette phrase peut importe lequel des deux dialogues on choisis."
+        }
+    ],
+    "quest-11": [
+        {
+            "anchor": "Ah ! C’est une bonne question.",
+            "text": "Lisa dira cette phrase peut importe lequel des deux dialogues on choisis."
+        },
+        {
+            "anchor": "Je disais que c’est un travail",
+            "text": "Vous aurez ces phrases si vous choisissez le dialogue « En quoi consiste le travail d’une responsable de la bibliothèque de l’Ordre ? »"
+        },
+        {
+            "anchor": "Tout simplement parce que Jean",
+            "text": "Vous aurez ces phrases si vous choisissez le dialogue « Pourquoi laisser la responsable de la bibliothèque de l’Ordre s’aventurer dans des ruines ? »"
+        },
+        {
+            "anchor": "Je pense qu’il est rongé par la haine.",
+            "text": "Lisa dira cette phrase peut importe lequel des deux dialogues on choisi"
+        }
+    ]
+};
+// Les précisions sur le choix du frère/de la sœur concernent l'introduction entière,
+// pas la quête « Sur les traces du nomade ». Migration des anciennes sauvegardes incluse.
+const INTRODUCTION_COMMENTS = ARCHON_DEFAULT_COMMENTS["quest-introduction"] || [];
+for (const chapter of archonChapters) {
+    if (chapter.id === 'chapter-introduction') {
+        const introQuest = (chapter.quests || []).find(quest => quest.id === 'quest-introduction');
+        if (!Array.isArray(chapter.comments) || !chapter.comments.length) {
+            chapter.comments = (introQuest && Array.isArray(introQuest.comments) && introQuest.comments.length)
+                ? introQuest.comments.map(note => ({...note}))
+                : INTRODUCTION_COMMENTS.map(note => ({...note}));
+        }
+        if (introQuest && Array.isArray(introQuest.comments)) delete introQuest.comments;
+    }
+}
+
+function formatArchonCommentsForEditor(comments) {
+    return (comments || []).map(note => `ANCRE : ${note.anchor || ''}\nCOMMENTAIRE : ${note.text || ''}`).join('\n\n');
+}
+function parseArchonCommentsFromEditor(value) {
+    return value.split(/\n\s*\n/).map(block => {
+        const lines = block.split('\n');
+        const anchor = (lines.shift() || '').replace(/^ANCRE\s*:\s*/i, '').trim();
+        const text = lines.join('\n').replace(/^COMMENTAIRE\s*:\s*/i, '').trim();
+        return {anchor, text};
+    }).filter(note => note.text);
+}
+
+
+function saveArchonChapters() {
+    try {
+        localStorage.setItem(ARCHON_STORAGE_KEY, JSON.stringify(archonChapters));
+        showToast('✅ Modifications des quêtes enregistrées dans ce navigateur.', false, 4500);
+    } catch (e) {
+        showToast('❌ Sauvegarde impossible : espace de stockage insuffisant.', true, 6000);
+    }
+}
+function exportArchonChapters() {
+    downloadTextFile(JSON.stringify(archonChapters, null, 2), 'quetes-archons.json');
+}
+function renderArchonContent(content) {
+    const lines = String(content || '').split('\n');
+    const html = [];
+    let passageMode = '';
+    const actionStart = /^(?:Appuyez|Maintenez|Enquêtez|Enquetez|Avancez|Suivez|Allez|Va|Parlez|Nagez|Rendez-vous|Dirigez-vous|Entrez|Retournez|Rejoignez|Examinez|Cherchez|Trouvez|Éliminez|Eliminez|Battez|Activez|Désactivez|Desactivez|Touchez|Approchez|Écoutez|Ecoutez|Attendez|Utilisez|Ouvrez|Fermez|Quittez|Descendez|Montez|Traversez|Revenez|Continuez|Accompagnez|Récupérez|Recuperez|Prenez|Ramassez|Affrontez|Terminez|Discutez|Interrogez|Aidez|Faites|Poursuivez|Explorez|Inspectez|Déverrouillez|Deverrouillez|Débloquez|Debloquez|Observez|Partez|Escaladez|Glissez|Plongez|Récupérez|Recueillez|Collectez|Obtenez|Éliminez|Détruisez|Detruisez|Vainquez|Atteignez|Rejoignez|Trouvez|Cherchez|Rassemblez|Interagissez|Lisez|Écoutez|Regardez|Protégez|Protegez|Défendez|Defendez|Escortez|Libérez|Liberez|Sauvez|Apportez|Livrez|Donnez|Remettez|Déposez|Deposez|Placez|Installez|Déclenchez|Declenchez|Lancez|Esquivez|Sautez|Grimpez|Franchissez|Parcourez|Découvrez|Decouvrez|Répondez|Repondez|Choisissez|Sélectionnez|Selectionnez|Déplacez|Deplacez|Recommencez|Effectuez|Réalisez|Realisez|Chargez|Relâchez|Relachez|Cliquez|Maintenir|Allumer|Éteindre|Eteindre)\b/i;
+    for (let i = 0; i < lines.length;) {
+        const normalizedLine = lines[i].replace(/[\u00a0\u202f]/g, ' ').trim();
+        if (!normalizedLine) {
+            passageMode = '';
+            html.push('<div class="archon-content-spacer"></div>');
+            i++;
+            continue;
+        }
+        const parts = lines[i].split(' / ');
+        if (parts.length > 1) {
+            const group = [];
+            while (i < lines.length && lines[i].includes(' / ')) {
+                group.push(lines[i].split(' / ').map(value => value.trim()));
+                i++;
+            }
+            const splitSpeaker = value => {
+                const match = String(value || '').match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
+                return match ? {speaker: match[1].trim(), text: match[2].trim()} : {speaker: '', text: String(value || '').trim()};
+            };
+            const labels = group[0].map(value => splitSpeaker(value).text);
+            html.push(`<section class="archon-text-choice-group" data-text-choice-group><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${labels.map((label,index)=>`<button type="button" class="archon-dialogue-choice" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index+1}`)}</button>`).join('')}</div><div class="archon-text-choice-result" hidden></div><script type="application/json" class="archon-text-choice-data">${JSON.stringify(group).replace(/</g,'\\u003c')}</script></section>`);
+            continue;
+        }
+        const remembranceMatch = normalizedLine.match(/^REMEMBRANCE\s*:\s*(.*)$/i);
+        const narrationMatch = normalizedLine.match(/^(?:NARATION|NARRATION)\s*:\s*(.*)$/i);
+        if (remembranceMatch) {
+            passageMode = 'remembrance';
+            html.push(`<div class="archon-remembrance-line"><span class="archon-remembrance-label">REMEMBRANCE</span>${remembranceMatch[1] ? `<span>${escapeHtml(remembranceMatch[1])}</span>` : ''}</div>`);
+            i++;
+            continue;
+        }
+        if (narrationMatch) {
+            passageMode = 'narration';
+            if (narrationMatch[1]) html.push(`<p class="archon-narration-line archon-marked-narration">${escapeHtml(narrationMatch[1])}</p>`);
+            i++;
+            continue;
+        }
+        const speakerMatch = normalizedLine.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
+        if (speakerMatch) {
+            html.push(`<p class="archon-dialogue-line archon-content-dialogue"><strong class="archon-dialogue-speaker">${escapeHtml(speakerMatch[1].trim())} :</strong> ${escapeHtml(speakerMatch[2])}</p>`);
+            i++;
+            continue;
+        }
+        // Les objectifs sont prioritaires : un passage REMEMBRANCE ne doit pas
+        // masquer une consigne commençant par un verbe d'action.
+        if (actionStart.test(normalizedLine)) {
+            html.push(`<div class="archon-objective-line"><span class="archon-objective-label">Objectif</span><span>${escapeHtml(normalizedLine)}</span></div>`);
+        } else if (passageMode === 'remembrance') {
+            html.push(`<p class="archon-remembrance-line archon-remembrance-text"><span>${escapeHtml(normalizedLine)}</span></p>`);
+        } else if (passageMode === 'narration') {
+            html.push(`<p class="archon-narration-line archon-marked-narration">${escapeHtml(normalizedLine)}</p>`);
+        } else {
+            html.push(`<p class="archon-narration-line">${escapeHtml(lines[i])}</p>`);
+        }
+        i++;
+    }
+    return html.join('');
+}
+
+function renderArchonDialogueNode(node) {
+    if (!node || typeof node !== 'object') return '';
+    const line = node.text ? `<p class="archon-dialogue-line">${escapeHtml(node.speaker ? node.speaker + ' : ' : '')}${escapeHtml(node.text).replace(/\n/g,'<br>')}</p>` : '';
+    const choices = Array.isArray(node.choices) && node.choices.length ? `<div class="archon-dialogue-choices">${node.choices.map((choice,i)=>`<button type="button" class="archon-dialogue-choice" data-dialogue-choice="${i}">${escapeHtml(choice.label || 'Continuer')}</button>`).join('')}</div>` : '';
+    return `${line}${choices}`;
+}
+function renderArchonDialogueTree(tree) {
+    if (!tree || typeof tree !== 'object') return '';
+    return `<section class="archon-interactive-dialogue">${renderArchonDialogueNode(tree)}</section>`;
+}
+
+function renderArchonQuests(grid) {
+    grid.classList.remove('talents-view');
+    const canEdit = isAdminMode();
+    const query = (document.getElementById('archonSearch')?.value || '').trim().toLocaleLowerCase('fr');
+    const editing = archonEditTarget !== null;
+    let editor = '';
+    if (editing && canEdit) {
+        const {ci, qi} = archonEditTarget;
+        const isChapter = qi === null;
+        const item = isChapter ? archonChapters[ci] : (archonChapters[ci]?.quests || [])[qi];
+        if (item) editor = `<section class="archon-editor">
+            <h2>${isChapter ? 'Modifier le chapitre' : (qi === -1 ? 'Ajouter une quête' : 'Modifier la quête')}</h2>
+            <label>Titre<input id="archonEditTitle" type="text" value="${escapeHtml(item.title || '')}" maxlength="180"></label>
+            ${isChapter ? '<label>Région / catégorie<input id="archonEditRegion" type="text" value="' + escapeHtml(item.region || '') + '"></label>' : ''}
+            <label>${isChapter ? 'Introduction / résumé' : 'Description de la quête'}<textarea id="archonEditDescription" rows="3">${escapeHtml(item.description || '')}</textarea></label>
+            ${!isChapter ? '<label>Contenu (objectifs, dialogues, remarques… une ligne par paragraphe)<textarea id="archonEditContent" rows="16" placeholder="Objectif : ...&#10;Paimon : ...&#10;Remarque : ...">' + escapeHtml(item.content || '') + '</textarea></label>' : ''}
+            ${isChapter ? '<label>Commentaires / annotations de l’introduction (modifiables et extensibles)<textarea id="archonEditComments" rows="8" placeholder="ANCRE : passage concerné&#10;COMMENTAIRE : ton commentaire…">' + escapeHtml(formatArchonCommentsForEditor(item.comments)) + '</textarea><small class="admin-hint">Un bloc par commentaire. Tu peux modifier, supprimer ou en ajouter en séparant les blocs par une ligne vide.</small></label>' : ''}
+            <div class="admin-actions"><button class="admin-btn primary" id="archonEditSave">💾 Enregistrer</button><button class="admin-btn" id="archonEditCancel">Annuler</button></div>
+        </section>`;
+    }
+    const chapterCards = archonChapters.map((chapter, ci) => {
+        const matches = (chapter.quests || []).map((quest, qi) => ({ quest, qi }))
+            .filter(({quest}) => !query || `${chapter.title} ${quest.title} ${quest.description} ${quest.content} ${(quest.comments || []).map(n => n.anchor + ' ' + n.text).join(' ')}`.toLocaleLowerCase('fr').includes(query));
+        if (query && !matches.length && !chapter.title.toLocaleLowerCase('fr').includes(query)) return '';
+        return `<section class="archon-chapter">
+            <div class="archon-chapter-head">
+                <div><p class="archon-kicker">${escapeHtml(chapter.region || 'Quêtes d’Archons')}</p>
+                <h2>${escapeHtml(chapter.title || 'Chapitre sans titre')}</h2>
+                ${chapter.description ? `<p class="archon-chapter-desc">${escapeHtml(chapter.description).replace(/\n/g,'<br>')}</p>` : ''}
+                ${(chapter.comments || []).length ? `<section class="archon-comments archon-intro-comments"><h3>💬 Commentaires / annotations</h3>${chapter.comments.map(note=>`<article class="archon-comment">${note.anchor?`<p class="archon-comment-anchor">${escapeHtml(note.anchor)}</p>`:''}<p>${escapeHtml(note.text).replace(/\n/g,'<br>')}</p></article>`).join('')}</section>` : ''}</div>
+                ${canEdit ? `<div class="archon-chapter-actions"><button class="admin-btn small" data-quest-add="${ci}">＋ Ajouter une quête</button><button class="admin-btn small" data-chapter-edit="${ci}">✏️ Modifier le chapitre</button>
+                <button class="admin-btn small" data-chapter-delete="${ci}">🗑️ Supprimer</button></div>` : ''}
+            </div>
+            ${editing && canEdit && archonEditTarget.ci === ci && archonEditTarget.qi === null ? editor : ''}
+            <div class="archon-quest-list">${matches.map(({quest,qi}) => `<article class="archon-quest-card">
+                <div class="archon-quest-top"><span class="archon-number">${String(qi+1).padStart(2,'0')}</span>
+                <div class="archon-quest-info"><h3>${escapeHtml(quest.title || 'Quête sans titre')}</h3>
+                ${quest.description ? `<p>${escapeHtml(quest.description)}</p>` : ''}</div></div>
+                <div class="archon-quest-preview">${escapeHtml((quest.content || '').split('\n').filter(Boolean).slice(0,3).join(' '))}${(quest.content || '').split('\n').filter(Boolean).length > 3 ? '…' : ''}</div>
+                <div class="archon-quest-actions"><button class="admin-btn primary small" data-quest-open="${ci}:${qi}">Lire la quête</button>
+                ${canEdit ? `<button class="admin-btn small" data-quest-edit="${ci}:${qi}">✏️ Modifier</button>
+                <button class="admin-btn small" data-quest-delete="${ci}:${qi}">🗑️</button>` : ''}</div>
+                ${editing && canEdit && archonEditTarget.ci === ci && archonEditTarget.qi === qi ? editor : ''}
+            </article>`).join('') || '<p class="admin-hint">Aucune quête dans ce chapitre pour cette recherche.</p>'}</div>
+            </section>`;
+    }).join('');
+
+
+
+    grid.innerHTML = `<div class="archon-page">
+        <header class="archon-page-head"><div><p class="archon-kicker">ARCHIVES DE TEYVAT</p><h1>Quêtes d’Archons</h1>
+        <p>Retrouve les chapitres, les objectifs et les dialogues de ton aventure.</p></div>
+        <div class="archon-tools">${canEdit ? '<button class="admin-btn primary" id="archonAddChapter">＋ Ajouter un chapitre</button>' : ''}
+        <button class="admin-btn" id="archonExport">⬇️ Exporter les quêtes</button>
+        ${canEdit ? '<button class="admin-btn" id="archonImportBtn">⬆️ Importer</button><input id="archonImportFile" type="file" accept=".json,application/json" hidden>' : ''}</div></header>
+        <input id="archonSearch" class="archon-search" type="search" placeholder="Rechercher dans les chapitres, quêtes et dialogues…" value="${escapeHtml(query)}">
+        ${chapterCards || '<p class="archon-empty">Aucun chapitre trouvé. Ajoute un chapitre pour commencer.</p>'}
+    </div>`;
+
+    if (editing && grid.querySelector('.archon-editor')) {
+        requestAnimationFrame(() => grid.querySelector('.archon-editor')?.scrollIntoView({behavior: 'smooth', block: 'center'}));
+    }
+    grid.querySelector('#archonSearch').addEventListener('input', () => {
+        const value = grid.querySelector('#archonSearch').value;
+        renderArchonQuests(grid);
+        const input = grid.querySelector('#archonSearch'); input.focus(); input.setSelectionRange(value.length,value.length);
+    });
+    const addChapterBtn = grid.querySelector('#archonAddChapter');
+    if (addChapterBtn) addChapterBtn.addEventListener('click', () => {
+        const ci = archonChapters.length;
+        archonChapters.push({id:'chapter-'+Date.now(),title:'Nouveau chapitre',region:'',description:'',quests:[]});
+        archonEditTarget = {ci,qi:null}; renderArchonQuests(grid);
+    });
+    grid.querySelector('#archonExport').addEventListener('click', exportArchonChapters);
+    const importBtn = grid.querySelector('#archonImportBtn');
+    const importFile = grid.querySelector('#archonImportFile');
+    if (importBtn && importFile) importBtn.addEventListener('click', () => importFile.click());
+    if (importFile) importFile.addEventListener('change', async e => {
+        const file=e.target.files[0]; if(!file) return;
+        try {
+            const parsed=JSON.parse(await file.text());
+            if(!Array.isArray(parsed) || !parsed.every(c=>c && typeof c.title==='string' && Array.isArray(c.quests))) throw new Error('format');
+            if(!confirm('Remplacer toutes les quêtes actuelles par le contenu de ce fichier ?')) return;
+            archonChapters=parsed; archonEditTarget=null; saveArchonChapters(); renderArchonQuests(grid);
+        } catch(err) { showToast('❌ Fichier JSON invalide ou incompatible.',true,5000); }
+    });
+    grid.querySelectorAll('[data-quest-add]').forEach(b=>b.addEventListener('click',()=>{const ci=+b.dataset.questAdd;archonChapters[ci].quests.push({id:'quest-'+Date.now(),title:'Nouvelle quête',description:'',content:''});archonEditTarget={ci,qi:archonChapters[ci].quests.length-1};renderArchonQuests(grid);}));
+    grid.querySelectorAll('[data-chapter-edit]').forEach(b=>b.addEventListener('click',()=>{archonEditTarget={ci:+b.dataset.chapterEdit,qi:null};renderArchonQuests(grid);}));
+    grid.querySelectorAll('[data-chapter-delete]').forEach(b=>b.addEventListener('click',()=>{const ci=+b.dataset.chapterDelete;if(confirm('Supprimer ce chapitre et toutes ses quêtes ?')){archonChapters.splice(ci,1);archonEditTarget=null;saveArchonChapters();renderArchonQuests(grid);}}));
+    grid.querySelectorAll('[data-quest-open]').forEach(b=>b.addEventListener('click',()=>{const [ci,qi]=b.dataset.questOpen.split(':').map(Number);const q=archonChapters[ci].quests[qi];const modal=document.getElementById('detailsModal');const body=document.getElementById('modalBody');body.innerHTML=`<div class="archon-modal"><p class="archon-kicker">${escapeHtml(archonChapters[ci].title)}</p><h2>${escapeHtml(q.title)}</h2>${q.description?`<p>${escapeHtml(q.description)}</p>`:''}<div class="archon-content">${renderArchonContent(q.content||'')}</div>${q.dialogueTree ? renderArchonDialogueTree(q.dialogueTree) : ''}</div>`; modal.querySelectorAll('[data-text-choice-group]').forEach(group=>{ const data=group.querySelector('.archon-text-choice-data'); let variants=[]; try{variants=JSON.parse(data.textContent||'[]');}catch(e){} group.querySelectorAll('[data-text-choice]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.textChoice);const result=group.querySelector('.archon-text-choice-result');result.hidden=false;const seen=new Set();result.innerHTML=variants.map(line=>{const raw=String(line[Math.min(index,line.length-1)] || '').replace(/[\u00a0\u202f]/g,' ').trim();const alternate=String(line.find((value,variantIndex)=>variantIndex!==index && String(value||'').trim()) || '').replace(/[\u00a0\u202f]/g,' ').trim();const parseSpeaker=value=>{const normalized=String(value||'').replace(/[\u00a0\u202f]/g,' ').trim();const match=normalized.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);return match?{speaker:match[1].trim(),text:match[2].trim()}:null;};const parsed=parseSpeaker(raw);const fallback=parseSpeaker(alternate);const speaker=parsed?.speaker||fallback?.speaker||'';const dialogue=parsed?parsed.text:raw;const key=(speaker+'|'+dialogue).replace(/\s+/g,' ').toLocaleLowerCase('fr');if(!dialogue||seen.has(key))return '';seen.add(key);return `<p class="archon-text-choice-result-line">${speaker?`<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> `:''}${escapeHtml(dialogue)}</p>`;}).join('');group.querySelector('.archon-text-choice-prompt').textContent='Votre réponse :';group.querySelector('.archon-dialogue-choices').hidden=true;})); }); modal.querySelectorAll('.archon-interactive-dialogue').forEach(box=>{ let currentNode=q.dialogueTree; box.addEventListener('click',ev=>{const btn=ev.target.closest('[data-dialogue-choice]');if(!btn)return;const next=currentNode.choices?.[Number(btn.dataset.dialogueChoice)]?.next;if(!next)return;currentNode=next;box.innerHTML=renderArchonDialogueNode(currentNode);}); }); modal.classList.add('open');}));
+    grid.querySelectorAll('[data-quest-edit]').forEach(b=>b.addEventListener('click',()=>{const [ci,qi]=b.dataset.questEdit.split(':').map(Number);archonEditTarget={ci,qi};renderArchonQuests(grid);}));
+    document.querySelectorAll('[data-modal-quest-edit]').forEach(b=>b.addEventListener('click',()=>{const [ci,qi]=b.dataset.modalQuestEdit.split(':').map(Number);document.getElementById('detailsModal')?.classList.remove('open');archonEditTarget={ci,qi};renderArchonQuests(grid);}));
+    grid.querySelectorAll('[data-quest-delete]').forEach(b=>b.addEventListener('click',()=>{const [ci,qi]=b.dataset.questDelete.split(':').map(Number);if(confirm('Supprimer cette quête ?')){archonChapters[ci].quests.splice(qi,1);saveArchonChapters();renderArchonQuests(grid);}}));
+    grid.querySelectorAll('.archon-chapter-head [data-chapter-edit]').forEach(()=>{});
+    if (editing && grid.querySelector('#archonEditSave')) {
+        grid.querySelector('#archonEditCancel').addEventListener('click',()=>{archonEditTarget=null;renderArchonQuests(grid);});
+        grid.querySelector('#archonEditSave').addEventListener('click',()=>{
+            const {ci,qi}=archonEditTarget; const item=qi===null?archonChapters[ci]:archonChapters[ci].quests[qi];
+            item.title=grid.querySelector('#archonEditTitle').value.trim()||'Sans titre';
+            item.description=grid.querySelector('#archonEditDescription').value;
+            if(qi===null) { item.region=grid.querySelector('#archonEditRegion').value; item.comments=parseArchonCommentsFromEditor(grid.querySelector('#archonEditComments')?.value || ''); }
+            else { item.content=grid.querySelector('#archonEditContent').value; }
+            archonEditTarget=null;saveArchonChapters();renderArchonQuests(grid);
+        });
+    }
+}
+
 function render() {
     const grid = document.getElementById('mainGrid');
     if (!grid) return;
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) mainContent.classList.toggle('archon-fullscreen', currentTab === 'archonQuests');
     renderSyncBanner();
     if (currentTab === 'admin' && !isAdminMode()) currentTab = 'characters';
     const controls = document.getElementById('controlsContainer');
@@ -2281,6 +2722,11 @@ function render() {
     // --- VUE ADMINISTRATEUR ---
     if (currentTab === 'admin') {
         renderAdmin(grid);
+        return;
+    }
+    if (currentTab === 'archonQuests') {
+        if (controls) controls.style.display = 'none';
+        renderArchonQuests(grid);
         return;
     }
 
@@ -2704,7 +3150,7 @@ function setupControls() {
                 if (elemFilters) elemFilters.style.display = 'none';
                 if (weaponFilters) weaponFilters.style.display = 'none';
                 if (artFilters) artFilters.style.display = 'flex';
-            } else if (currentTab === 'admin') {
+            } else if (currentTab === 'admin' || currentTab === 'archonQuests') {
                 if (elemFilters) elemFilters.style.display = 'none';
                 if (weaponFilters) weaponFilters.style.display = 'none';
                 if (artFilters) artFilters.style.display = 'none';
