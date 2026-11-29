@@ -903,6 +903,14 @@ const LOCAL_GENSHIN_SOURCE = () => ({
             }
         ],
         "comments": []
+    },
+    {
+        "id": "chapter-1795987722315",
+        "title": "Prologue - Acte 3 : Chanson du dragon et de la liberté",
+        "region": "Mondstadt",
+        "description": "",
+        "quests": [],
+        "comments": []
     }
 ]
 });
