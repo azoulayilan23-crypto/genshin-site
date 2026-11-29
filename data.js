@@ -810,7 +810,14 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "title": "Prologue - Acte 2 : Pour un avenir sans larmes",
         "region": "Mondstadt",
         "description": "",
-        "quests": [],
+        "quests": [
+            {
+                "id": "quest-1795973673356",
+                "title": "Une ombre plane sur Mondstadt",
+                "description": "Grâce à vos efforts, les flux élémentaires de Mondstadt sont enfin revenus à la normale. Vous pouvez maintenant rentrer à Mondstadt et faire votre rapport à Jean.",
+                "content": "Retournez à Mondstasdt\nÉcoutez la conversation entre Jean et la mystérieuse personne.\nPaimon : Oh ? C'est Jean, non ?\nPaimon : Je crois qu'elle est en train de discuter avec quelqu'un...\nPaimon : On pourrait alter lui dire bonjour quand elles auront terminé.\nAnastasia : ... Et voilà où nous en sommes.\nAnastasia : L'Ordre de Favonius semble incapable de maitriser Stormterror.\nPourquoi ne pas laisser la protection de Mondstadt aux Fatui ?\nAnastasia : Nous avons les moyens de nous débarrasser facilement de ce monstre, il suffit de...\nJean : Pardon ? Ce « monstre » ?\nAnastasia : Qu'y a-t-il ?\nJean : Hum...\nJean : Honnêtement, je m'attendais à davantage de diplomatie de votre part.\nJean : Si je comprends bien, votre intention est d'éliminer l'un des Quatre Vents de Mondstadt ?\nJean : Je vous interdis de prononcer ce genre de balivernes devant les chevaliers de l'Ordre.\nAnastasia : Détendez-vous, ce n'est pas aussi fou que vous le pensez.\nAnastasia : Enfin... Assez de négociations pour aujourd'hui, j'imagine.\nAnastasia : Au point où nous en sommes, c'est plutôt un aimable échange d'opinions, non ?\nAnastasia : Je tâcherai de m'en rappeler...\nJean : Ah, te voilà de retour, Voyageur.\nJean : Grâce à ton aide, les flux élémentaires se sont stabilisés. Merci beaucoup. \nJean : Les choses commencent enfin à se tasser après la dernière attaque de Stormterror - pour l'instant. \nJean : Mais la pression de la délégation augmente de jour en jour... \nPaimon : La délégation ? \nPaimon : Laquelle ? Celle du Port de Liyue ou de la Cité d'Inazuma ? \nJean : De Snezhnaya. Ils vénèrent l'Archon Cryo là-bas. \nJean : Leurs diplomates se font appeler les Fatui. As-tu déjà entendu parler d'eux ?\nPaimon : Ah, je vois. Oh oui, j'en ai entendu parler.\nPaimon : Pas en termes très élogieux, cela dit...\nJean : Je ne pense pas que nous devrions éliminer Stormterror.\nJean : Les Fatui ont toujours convoité le pouvoir de l'Archon Anémo.\nJean : Je doute que leurs intentions soient aussi bonnes qu'ils veulent le laisser paraitre.\nVoyageur : En parlant de pouvoir...\nJean : Oui, Voyageur ?\nVoyageur : Il y a quelque chose que j'aimerais montrer aux chevaliers de l'Ordre...\nJean Bien sûr. Allons donc au quartier général.\nJean Nous ferions mieux de ne pas poursuivre notre discussion ici."
+            }
+        ],
         "comments": []
     }
 ]
