@@ -882,6 +882,12 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "title": "Larmes cachées",
                 "description": "Stormterror a laissé des traces de son passage à travers tout Mondstadt. Une de ses larmes est tombée au cœur des ruines de ta forêt proche.",
                 "content": "Rendez-vous dans les ruines de la forêt.\nEntrez dans les ruines de la forêt.\nÉliminez le Gardien des ruines.\nObtenez la larme de Dvalin.\nPaimon : Enfin, terminé ! Ça n'aura pas été facile.\nDiluc : L'heure n'est pas au relâchement. Le problème Stormterror est loin d'être résolu.\nDiluc : Qui plus est... Les Fatui pourraient se décider à agir.\nJean : Diluc, j'ai entendu dire que les Fatui te considéraient comme « persona non grata ».\nDiluc : Un honneur assurément.\nDiluc : Ils n'ont de toute façon jamais déclaré quelqu'un « persona grata ».\nPaimon : Les Fatui... Pourquoi des envoyés de Snezhnaya voudraient couper les ponts avec maitre Diluc ?\nJean : Les Fatui sont un problème pas uniquement pour l'Ordre... Ils constituent une menace pour Mondstadt également.\nJean : Et Diluc, quand il s'agit de la sécurité de Mondstadt...\nDiluc : Ça suffit, Jean.\nDiluc : Les chevaliers doivent faire face à trop de restrictions pour être vraiment efficaces ou avoir une chance de vaincre ces « partenaires diplomatiques ».\nDiluc : Quant à moi, leurs façons de faire m'indisposent.\nDiluc : Demandez-moi si je préfère manger un Cryoblob vivant ou rejoindre les Fatui...\nDiluc : Je vous répondrai que je préfère encore me faire écraser par une météorite.\nPaimon : Maitre Diluc a vraiment un don pour la description imagée..."
+            },
+            {
+                "id": "quest-1795985942420",
+                "title": "Larmes arrachées",
+                "description": "La larme de Stormterror a attiré des Brutocollinus. Vous n'avez d'autre choix que de vous débrouiller pour la leur reprendre.",
+                "content": "Rendez-vous à la tribu des Éclipseurs de ta Vallée Dadaupa.\nOuvrez le coffre pour obtenir la larme de Dvalin."
             }
         ],
         "comments": []
