@@ -827,7 +827,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "quest-1795975287857",
                 "title": "Ce jeune homme en vert",
                 "description": "Alors que vous vous préparez à partir, vous tombez de nouveau sur le mystérieux jeune homme qui s'entretenait plus tôt avec le dragon.\n",
-                "content": "Trouvez l'individu habillé en vert.\nÉcoutez le chant du barde.\nRemembrance : Grâce au chant du poète, vous découvrez l'histoire du « dragon du ciel »...\nParlez au mystérieux barde."
+                "content": "Trouvez l'individu habillé en vert.\nÉcoutez le chant du barde.\nRemembrance : Grâce au chant du poète, vous découvrez l'histoire du « dragon du ciel »...\nParlez au mystérieux barde.\nJeune homme en vert : Ah, mais vous êtes...\nJeune homme en vert : Vous êtes ceux qui ont fait peur à Dvalin.\nPaimon : Dvalin ?\nVoyageur : Dvalin est le vrai nom de Stromterror. / Lisa nous l'a dit la dernière fois...\nPaimon : Oh ! Oui, ça me revient maintenant. Tout le monde l'appelle Stormterror, non ?\nPaimon : Pourquoi l'appelles-tu Dvalin ? Vous êtes proches ?\nJeune homme en vert : Devine...\nPaimon : Voyageur, je trouve que ce type est bizarre...\nVoyageur : Bonjour. Excusez-vous de vous déranger... / Je ne crois pas qu'on se connaisse.\nJeune homme en vert : Bonjour, étranger. Je vois que nos chemins se croisent de nouveau. / Venti : Je m'appelle Venti le Barde.\nVenti : Je m'appelle Venti le Barde.\n"
             }
         ],
         "comments": []
