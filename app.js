@@ -2576,12 +2576,14 @@ function replaceArchonQuestsInSource(source, chapters) {
     throw new Error('Fin du tableau archonQuests introuvable');
 }
 
-function saveArchonChapters() {
+
+async function saveArchonChapters() {
     try {
         if (!HAS_SOURCE) {
             throw new Error('Source data.js indisponible');
         }
 
+        // Mise à jour locale
         sourceBaseText = replaceArchonQuestsInSource(
             sourceBaseText,
             archonChapters
@@ -2591,11 +2593,66 @@ function saveArchonChapters() {
             JSON.stringify(archonChapters)
         );
 
-        showToast(
-            '✅ Modifications enregistrées ! Tu peux télécharger data.js quand tu le souhaites.',
-            false,
-            6000
-        );
+        // Sauvegarde de secours dans le navigateur
+        try {
+            localStorage.setItem(
+                ARCHON_STORAGE_KEY,
+                JSON.stringify(archonChapters)
+            );
+        } catch (e) {
+            console.warn('Sauvegarde locale impossible', e);
+        }
+
+        // Publication automatique sur GitHub
+        if (githubReady(loadGithubSettings())) {
+            publishing = true;
+            renderSyncBanner();
+
+            showToast('⏳ Publication des quêtes d’Archons sur GitHub…', false, 3000);
+
+            try {
+                const result = await publishToGithub(
+                    loadGithubSettings(),
+                    remoteText => {
+                        const source = extractSource(remoteText);
+
+                        if (!source) {
+                            throw new Error(GITHUB_FORMAT_ERROR);
+                        }
+
+                        return wrapSourceAsFile(
+                            replaceArchonQuestsInSource(source, archonChapters)
+                        );
+                    },
+                    'Modification des quêtes d’Archons'
+                );
+
+                showToast(
+                    `✅ Quêtes d’Archons publiées sur GitHub${result.sha ? ' (commit ' + result.sha.slice(0, 7) + ')' : ''}. Le site se met à jour dans 1 à 2 minutes.`,
+                    false,
+                    10000
+                );
+            } catch (e) {
+                console.error(e);
+                downloadDataJs();
+                showToast(
+                    '❌ Publication impossible : ' + e.message + '. Le fichier data.js a été téléchargé en secours.',
+                    true,
+                    12000
+                );
+            } finally {
+                publishing = false;
+                renderSyncBanner();
+            }
+        } else {
+            downloadDataJs();
+            showToast(
+                '✅ Modifications enregistrées. GitHub n’est pas configuré : data.js a été téléchargé.',
+                false,
+                8000
+            );
+        }
+
     } catch (e) {
         console.error(e);
         showToast('❌ Erreur : ' + e.message, true, 6000);
@@ -2820,7 +2877,7 @@ function renderArchonQuests(grid) {
     });
     grid.querySelectorAll('[data-quest-add]').forEach(b=>b.addEventListener('click',()=>{const ci=+b.dataset.questAdd;archonChapters[ci].quests.push({id:'quest-'+Date.now(),title:'Nouvelle quête',description:'',content:''});archonEditTarget={ci,qi:archonChapters[ci].quests.length-1};renderArchonQuests(grid);}));
     grid.querySelectorAll('[data-chapter-edit]').forEach(b=>b.addEventListener('click',()=>{archonEditTarget={ci:+b.dataset.chapterEdit,qi:null};renderArchonQuests(grid);}));
-    grid.querySelectorAll('[data-chapter-delete]').forEach(b=>b.addEventListener('click',()=>{const ci=+b.dataset.chapterDelete;if(confirm('Supprimer ce chapitre et toutes ses quêtes ?')){archonChapters.splice(ci,1);archonEditTarget=null;saveArchonChapters();renderArchonQuests(grid);}}));
+    grid.querySelectorAll('[data-chapter-delete]').forEach(b=>b.addEventListener('click', async ()=>{const ci=+b.dataset.chapterDelete;if(confirm('Supprimer ce chapitre et toutes ses quêtes ?')){archonChapters.splice(ci,1);archonEditTarget=null;await saveArchonChapters();renderArchonQuests(grid);}}));
     grid.querySelectorAll('[data-quest-open]').forEach(b=>b.addEventListener('click',()=>{const [ci,qi]=b.dataset.questOpen.split(':').map(Number);const q=archonChapters[ci].quests[qi];const modal=document.getElementById('detailsModal');const body=document.getElementById('modalBody');body.innerHTML=`<div class="archon-modal"><p class="archon-kicker">${escapeHtml(archonChapters[ci].title)}</p><h2>${escapeHtml(q.title)}</h2>${q.description?`<p>${escapeHtml(q.description)}</p>`:''}<div class="archon-content">${renderArchonContent(q.content||'')}</div>${q.dialogueTree ? renderArchonDialogueTree(q.dialogueTree) : ''}</div>`; modal.querySelectorAll('[data-text-choice-group]').forEach(group=>{ const data=group.querySelector('.archon-text-choice-data'); let variants=[]; try{variants=JSON.parse(data.textContent||'[]');}catch(e){} group.querySelectorAll('[data-text-choice]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.textChoice);const result=group.querySelector('.archon-text-choice-result');result.hidden=false;const seen=new Set();result.innerHTML=variants.map(line=>{const raw=String(line[Math.min(index,line.length-1)] || '').replace(/[\u00a0\u202f]/g,' ').trim();const alternate=String(line.find((value,variantIndex)=>variantIndex!==index && String(value||'').trim()) || '').replace(/[\u00a0\u202f]/g,' ').trim();const parseSpeaker=value=>{const normalized=String(value||'').replace(/[\u00a0\u202f]/g,' ').trim();const match=normalized.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);return match?{speaker:match[1].trim(),text:match[2].trim()}:null;};const parsed=parseSpeaker(raw);const fallback=parseSpeaker(alternate);const speaker=parsed?.speaker||fallback?.speaker||'';const dialogue=parsed?parsed.text:raw;const key=(speaker+'|'+dialogue).replace(/\s+/g,' ').toLocaleLowerCase('fr');if(!dialogue||seen.has(key))return '';seen.add(key);return `<p class="archon-text-choice-result-line">${speaker?`<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> `:''}${escapeHtml(dialogue)}</p>`;}).join('');group.querySelector('.archon-text-choice-prompt').textContent='Votre réponse :';group.querySelector('.archon-dialogue-choices').hidden=true;})); }); modal.querySelectorAll('.archon-interactive-dialogue').forEach(box=>{ let currentNode=q.dialogueTree; box.addEventListener('click',ev=>{const btn=ev.target.closest('[data-dialogue-choice]');if(!btn)return;const next=currentNode.choices?.[Number(btn.dataset.dialogueChoice)]?.next;if(!next)return;currentNode=next;box.innerHTML=renderArchonDialogueNode(currentNode);}); }); modal.classList.add('open');}));
     grid.querySelectorAll('[data-quest-edit]').forEach(b=>b.addEventListener('click',()=>{const [ci,qi]=b.dataset.questEdit.split(':').map(Number);archonEditTarget={ci,qi};renderArchonQuests(grid);}));
     document.querySelectorAll('[data-modal-quest-edit]').forEach(b=>b.addEventListener('click',()=>{const [ci,qi]=b.dataset.modalQuestEdit.split(':').map(Number);document.getElementById('detailsModal')?.classList.remove('open');archonEditTarget={ci,qi};renderArchonQuests(grid);}));
@@ -2828,7 +2885,7 @@ function renderArchonQuests(grid) {
     grid.querySelectorAll('.archon-chapter-head [data-chapter-edit]').forEach(()=>{});
     if (editing && grid.querySelector('#archonEditSave')) {
         grid.querySelector('#archonEditCancel').addEventListener('click',()=>{archonEditTarget=null;renderArchonQuests(grid);});
-        grid.querySelector('#archonEditSave').addEventListener('click',()=>{
+        grid.querySelector('#archonEditSave').addEventListener('click', async () => {
             const {ci,qi}=archonEditTarget; const item=qi===null?archonChapters[ci]:archonChapters[ci].quests[qi];
             item.title=grid.querySelector('#archonEditTitle').value.trim()||'Sans titre';
             item.description=grid.querySelector('#archonEditDescription').value;
