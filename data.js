@@ -822,6 +822,12 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "title": "Rencontre inattendue",
                 "description": "De retour à Mondstadt, vous êtes le témoin d'une discussion houleuse entre Jean et une diplomate des Fatui. Suite à quoi, vous présentez à Jean la larme de Dvalin que vous avez trouvée au sein de la forêt. À sa demande, vous vous joignez à l'équipe enquêtant sur Dvalin, le dragon également connu sous le nom de Stormterror.",
                 "content": "Quittez le QG de l'Ordre de Favonius.\nParlez à Paimon\nPaimon : Il y a quelque chose que tu as oublié de leur dire...\nPaimon : Le dragon et le cristal ne sont pas les seules choses que nous avons vues... Ce jeune homme...\nVoyageur : J'aimerais d'abord enquêter de mon côté. / Le garçon n'avait pas l'air méchant.\nPaimon : Ah, donc tu te souviens de ce type habillé en vert !\nPaimin : Il était habillé comme cette personne en bas.\nVoyageur : Exactement la même couleur.. Coïncidence ? / En effet...\nPaimon : Pas vrai ? / Hein ?!\nPaimon : Attends, sa tête me dit quelque chose... / Hein ?!\nPaimon : Hé ! Mais c'est lui ! / Hein ?!\nTrouvez l'individu suspect.\nParlez à Paimon.\nPaimon : Il a disparu !\nPaimon : Utilise ta vue élémentaire pour retrouver sa trace.\nRetrouvez l'individu suspect grâce à votre vue élémentaire."
+            },
+            {
+                "id": "quest-1795975287857",
+                "title": "Ce jeune homme en vert",
+                "description": "Alors que vous vous préparez à partir, vous tombez de nouveau sur le mystérieux jeune homme qui s'entretenait plus tôt avec le dragon.\n",
+                "content": "Trouvez l'individu habillé en vert.\nÉcoutez le chant du barde.\nRemembrance : Grâce au chant du poète, vous découvrez l'histoire du « dragon du ciel »..."
             }
         ],
         "comments": []
