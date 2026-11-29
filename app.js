@@ -2300,9 +2300,23 @@ function effectItemHtml(effect, open) {
             <div class="effect-body">${effect.desc || '<em>Aucune description.</em>'}</div></div>`;
 }
 
-// Ouvre le panneau « Effets associés » (item = personnage, ou null pour un effet global seul), avec l'effet demandé déplié
-function openEffectsPopup(item, effectName) {
-    const effects = item ? getCharacterEffects(item) : [];
+// Effets du personnage réellement cités (mots-clés jaunes) dans la page en cours (carte Aptitudes ou Constellation)
+function getScopedEffects(item, scopeEl) {
+    const own = item ? getCharacterEffects(item) : [];
+    if (!scopeEl) return own;
+    const used = new Set();
+    scopeEl.querySelectorAll('.kw').forEach(kw => {
+        const effect = findEffectByName(item, kw.getAttribute('data-effet')) || findEffectByName(item, kw.textContent);
+        if (effect) used.add(normalizeText(effect.nom));
+    });
+    return own.filter(effect => used.has(normalizeText(effect.nom)));
+}
+
+// Ouvre le panneau « Effets associés » (item = personnage, ou null pour un effet global seul), avec l'effet demandé déplié.
+// scopeEl = carte cliquée : seuls les effets cités dans cette page sont listés, plus les effets globaux
+function openEffectsPopup(item, effectName, scopeEl) {
+    const effects = getScopedEffects(item, scopeEl);
+    if (item) getGlobalEffects().forEach(g => { if (!effects.some(e => normalizeText(e.nom) === normalizeText(g.nom))) effects.push(g); });
     const found = findEffectByName(item, effectName);
     if (found && !effects.some(e => normalizeText(e.nom) === normalizeText(found.nom))) effects.push(found);   // effet global : ajouté à la liste
     if (!effects.length) {
@@ -2357,7 +2371,7 @@ document.addEventListener('click', (e) => {
     if (!item && !resolved) return;   // aperçu de l'Admin ou fiche sans effet correspondant : rien à ouvrir
     e.stopPropagation();
     e.preventDefault();
-    openEffectsPopup(item, resolved || attr);
+    openEffectsPopup(item, resolved || attr, owner);
 }, true);
 
 document.addEventListener('keydown', (e) => {
