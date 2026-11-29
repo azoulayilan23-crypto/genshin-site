@@ -869,7 +869,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "quest-1795984938933",
                 "title": "À la poursuite de l'ombre",
                 "description": "La personne qu'amène Diluc n'est autre que Jean, la Grande Maitresse suppléante de l'Ordre. Une courte discussion permet de déterminer que les Fatui sont à la recherche de Himmel, la lyre sacrée. Il vous faut la trouver si vous voulez sauver Dvalin.",
-                "content": ""
+                "content": "Entrez dans la base secrète des Fatui.\nVenti : Jean vient de dire que les Fatui cherchent à donner le pouvoir de Dvalin à l'Archon Cryo...\nVenti : Je crains bien qu'il ne s'agisse là que de la partie émergée de l'iceberg.\nVenti : Il se pourrait bien que leur vrai objectif soit d'utiliser sa connexion avec l'élément Anémo pour faire revenir l'Archon Anémo, Barbatos.\nVenti : Juste comme Lisa a remonté la source de la tempête plus tôt pour nous mener jusqu'aux temples.\nDiluc : L'Archon Anémo n'a pas été aperçu depuis plus d'un millénaire à Mondstadt. Qu'est-ce qui vous fait croire qu'il s'agisse là de leur véritable intention ?\nVenti : Hum...\nDiluc : ...\nDiluc : Oubliez ça. Je n'aime pas qu'on m'accuse d'indiscrétion... Tenez, Voyageur.\nPaimon : Qu'est-ce que c'est ?\nDiluc : Un déguisement pour protéger votre identité. Mettez-le avant que les Fatui ne vous voient.\nDiluc : Ils sont après tout officiellement tes alliés de Mondstadt...\nDiluc : Nos actions vont certainement éveiller leurs soupçons. Vous feriez mieux de ne pas trop vous impliquer à moins que cela ne soit absolument nécessaire.\nInterrogez le garde."
             }
         ],
         "comments": []
