@@ -393,6 +393,14 @@ h1 { color: var(--primary-color); margin-bottom: 5px; }
 .archon-chapter { margin:0 0 26px; padding:22px; background:var(--card-bg); border:1px solid #303448; border-radius:14px; }
 .archon-chapter-head { display:flex; justify-content:space-between; align-items:flex-start; gap:15px; flex-wrap:wrap; padding-bottom:18px; border-bottom:1px solid #34394b; }
 .archon-chapter-head h2 { color:#e7c98a; margin:0 0 8px; font-size:1.45rem; }
+.archon-main-heading { min-width: 0; }
+.archon-main-toggle { display:flex; align-items:center; gap:10px; padding:0; border:0; background:transparent; color:inherit; cursor:pointer; text-align:left; font:inherit; }
+.archon-main-toggle h2 { color:#e7c98a; margin:0; font-size:1.45rem; }
+.archon-main-toggle:hover h2 { color:#f3dba7; }
+.archon-main-chevron { display:inline-block; color:#d5b875; font-size:1.25rem; line-height:1; transition:transform .2s ease; }
+.archon-chapter.is-collapsed .archon-main-chevron { transform:rotate(-90deg); }
+.archon-main-content[hidden] { display:none; }
+.archon-main-content { padding-top:2px; }
 .archon-chapter-desc { color:#b9bbbe; line-height:1.55; margin:0; white-space:normal; }
 .archon-quest-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:14px; padding-top:18px; }
 .archon-quest-card { padding:16px; background:#20222f; border:1px solid #35394c; border-radius:10px; text-align:left; }
@@ -526,3 +534,10 @@ h1 { color: var(--primary-color); margin-bottom: 5px; }
     .archon-editor { padding: 18px; }
     .archon-editor textarea#archonEditContent { min-height: 420px; }
 }
+
+/* Hiérarchie des quêtes d'Archons : chapitres principaux et sous-chapitres */
+.archon-subchapters{display:flex;flex-direction:column;gap:18px;padding-top:18px}
+.archon-subchapter{padding:16px 18px;background:rgba(12,15,23,.28);border:1px solid #34394b;border-radius:11px}
+.archon-subchapter-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.archon-subchapter-head h3{margin:0;color:#d9c18f;font-size:1.12rem}
+.archon-subchapter .archon-quest-list{padding-top:12px}
