@@ -962,6 +962,14 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "description": "",
         "quests": [],
         "comments": []
+    },
+    {
+        "id": "chapter-1796072538868",
+        "title": "Chapitre II - Prologue : Vent d'automne et feuilles écarlates",
+        "region": "Inazuma",
+        "description": "",
+        "quests": [],
+        "comments": []
     }
 ]
 });
