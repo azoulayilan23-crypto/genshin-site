@@ -965,8 +965,8 @@ const LOCAL_GENSHIN_SOURCE = () => ({
     },
     {
         "id": "chapter-1796072680189",
-        "title": "Chant de l'astre de la nuit - Prélude : Le voyage de retour",
-        "region": "Nod-Krai",
+        "title": "Chapitre I - Acte 2 : Adieu à l'Exuvia",
+        "region": "Liyue",
         "description": "",
         "quests": [],
         "comments": []
