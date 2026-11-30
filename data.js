@@ -970,6 +970,14 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "description": "",
         "quests": [],
         "comments": []
+    },
+    {
+        "id": "chapter-1796072565861",
+        "title": "Chapitre III - Acte 1 :  À travers la brume et les forêts",
+        "region": "Sumeru",
+        "description": "",
+        "quests": [],
+        "comments": []
     }
 ]
 });
