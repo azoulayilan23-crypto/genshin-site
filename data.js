@@ -1008,11 +1008,6 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "id": "main-1796074285138",
         "title": "Snezhnaya",
         "subchapters": []
-    },
-    {
-        "id": "main-1796074293678",
-        "title": "Mondstadt",
-        "subchapters": []
     }
 ]
 });
