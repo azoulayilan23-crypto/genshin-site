@@ -986,6 +986,14 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "description": "",
         "quests": [],
         "comments": []
+    },
+    {
+        "id": "chapter-1796072638871",
+        "title": "Chapitre V - Acte 1 : Fleurs radieuses lors d'un périple sous le soleil brûlant",
+        "region": "Natlan",
+        "description": "",
+        "quests": [],
+        "comments": []
     }
 ]
 });
