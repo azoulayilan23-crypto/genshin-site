@@ -964,14 +964,6 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "comments": []
     },
     {
-        "id": "chapter-1796072638871",
-        "title": "Chapitre V - Acte 1 : Fleurs radieuses lors d'un périple sous le soleil brûlant",
-        "region": "Natlan",
-        "description": "",
-        "quests": [],
-        "comments": []
-    },
-    {
         "id": "chapter-1796072680189",
         "title": "Chant de l'astre de la nuit - Prélude : Le voyage de retour",
         "region": "Nod-Krai",
