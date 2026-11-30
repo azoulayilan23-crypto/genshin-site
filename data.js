@@ -964,14 +964,6 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "comments": []
     },
     {
-        "id": "chapter-1796072610292",
-        "title": "Chapitre IV - Acte 1 : Prélude de blancheur et de noirceur",
-        "region": "Fontaine",
-        "description": "",
-        "quests": [],
-        "comments": []
-    },
-    {
         "id": "chapter-1796072638871",
         "title": "Chapitre V - Acte 1 : Fleurs radieuses lors d'un périple sous le soleil brûlant",
         "region": "Natlan",
