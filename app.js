@@ -2699,7 +2699,7 @@ function renderArchonContent(content) {
     const lines = String(content || '').split('\n');
     const html = [];
     let passageMode = '';
-    const actionStart = /^(?:Appuyez|Maintenez|Enquêtez|Enquetez|Avancez|Suivez|Allez|Va|Parlez|Nagez|Rendez-vous|Dirigez-vous|Entrez|Retournez|Rejoignez|Retrouvez|Examinez|Cherchez|Trouvez|Éliminez|Eliminez|Battez|Activez|Désactivez|Desactivez|Touchez|Approchez|Écoutez|Ecoutez|Attendez|Utilisez|Ouvrez|Fermez|Quittez|Descendez|Montez|Traversez|Revenez|Continuez|Accompagnez|Récupérez|Recuperez|Prenez|Ramassez|Affrontez|Terminez|Discutez|Interrogez|Aidez|Faites|Poursuivez|Explorez|Inspectez|Déverrouillez|Deverrouillez|Débloquez|Debloquez|Observez|Partez|Escaladez|Glissez|Plongez|Récupérez|Recueillez|Collectez|Obtenez|Éliminez|Détruisez|Detruisez|Vainquez|Atteignez|Rejoignez|Trouvez|Cherchez|Rassemblez|Interagissez|Lisez|Écoutez|Regardez|Protégez|Protegez|Défendez|Defendez|Escortez|Libérez|Liberez|Sauvez|Apportez|Livrez|Donnez|Remettez|Déposez|Deposez|Placez|Installez|Déclenchez|Declenchez|Lancez|Esquivez|Sautez|Grimpez|Franchissez|Parcourez|Découvrez|Decouvrez|Répondez|Repondez|Choisissez|Sélectionnez|Selectionnez|Déplacez|Deplacez|Planez|Planer|Volez|VolerRecommencez|Effectuez|Réalisez|Realisez|Chargez|Relâchez|Relachez|Cliquez|Maintenir|Allumer|Éteindre|Eteindre)\b/i;
+    const actionStart = /^(?:Appuyez|Maintenez|Enquêtez|Enquetez|Avancez|Suivez|Allez|Va|Parlez|Nagez|Rendez-vous|Dirigez-vous|Entrez|Retournez|Rejoignez|Retrouvez|Examinez|Cherchez|Trouvez|Éliminez|Eliminez|Battez|Activez|Désactivez|Desactivez|Touchez|Approchez|Écoutez|Ecoutez|Attendez|Utilisez|Ouvrez|Fermez|Quittez|Descendez|Montez|Traversez|Revenez|Continuez|Accompagnez|Récupérez|Recuperez|Prenez|Ramassez|Affrontez|Terminez|Discutez|Interrogez|Aidez|Faites|Poursuivez|Explorez|Inspectez|Déverrouillez|Deverrouillez|Débloquez|Debloquez|Observez|Partez|Escaladez|Glissez|Plongez|Récupérez|Recueillez|Collectez|Obtenez|Éliminez|Détruisez|Detruisez|Vainquez|Atteignez|Rejoignez|Trouvez|Cherchez|Rassemblez|Interagissez|Lisez|Écoutez|Regardez|Protégez|Protegez|Défendez|Defendez|Escortez|Libérez|Liberez|Sauvez|Apportez|Livrez|Donnez|Remettez|Déposez|Deposez|Placez|Installez|Déclenchez|Declenchez|Lancez|Esquivez|Sautez|Grimpez|Franchissez|Parcourez|Découvrez|Decouvrez|Répondez|Repondez|Choisissez|Sélectionnez|Selectionnez|Déplacez|Deplacez|Recommencez|Effectuez|Réalisez|Realisez|Chargez|Relâchez|Relachez|Cliquez|Maintenir|Allumer|Éteindre|Eteindre)\b/i;
     for (let i = 0; i < lines.length;) {
         const normalizedLine = lines[i].replace(/[\u00a0\u202f]/g, ' ').trim();
         if (!normalizedLine) {
@@ -2838,6 +2838,87 @@ function renderArchonQuests(grid) {
     if(editing&&grid.querySelector('#archonEditSave')){grid.querySelector('#archonEditCancel').addEventListener('click',()=>{archonEditTarget=null;renderArchonQuests(grid);});grid.querySelector('#archonEditSave').addEventListener('click',async()=>{const t=archonEditTarget;const item=t.type==='main'?archonChapters[t.mi]:t.type==='sub'?archonChapters[t.mi].subchapters[t.si]:archonChapters[t.mi].subchapters[t.si].quests[t.qi];item.title=grid.querySelector('#archonEditTitle').value.trim()||'Sans titre';if(t.type==='quest'){item.description=grid.querySelector('#archonEditDescription').value;item.content=grid.querySelector('#archonEditContent').value;}if(t.type==='main'&&item.title==='Introduction')item.comments=parseArchonCommentsFromEditor(grid.querySelector('#archonEditComments')?.value||'');else if(t.type==='main')delete item.comments;archonEditTarget=null;await saveArchonChapters();renderArchonQuests(grid);});}
 }
 
+function normalizeArtifactSetName(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr').replace(/[^a-z0-9]/g, '');
+}
+
+function cleanArtifactSetName(value) {
+    return String(value || '').replace(/\s*:\s*/g, ' ').replace(/[\s:;,.]+$/g, '').trim();
+}
+
+function renderArtifactSets(grid) {
+    const artifacts = LOCAL_GENSHIN_DATA.artifacts || [];
+    const groups = new Map();
+    artifacts.forEach(item => {
+        if (!item || !item.name || item.name === 'Non renseigné' || !item.set) return;
+        const key = normalizeArtifactSetName(item.set);
+        if (!key) return;
+        if (!groups.has(key)) groups.set(key, { name: cleanArtifactSetName(item.set), pieces: [], nameCounts: new Map() });
+        const group = groups.get(key);
+        group.pieces.push(item);
+        const candidate = cleanArtifactSetName(item.set);
+        group.nameCounts.set(candidate, (group.nameCounts.get(candidate) || 0) + 1);
+    });
+
+    const search = (document.getElementById('searchBox') || document.getElementById('searchInput'))?.value?.trim().toLocaleLowerCase('fr') || '';
+    groups.forEach(group => {
+        group.name = [...group.nameCounts.entries()].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0]?.[0] || group.name;
+    });
+    const sortedGroups = [...groups.values()]
+        .filter(group => !search || group.name.toLocaleLowerCase('fr').includes(search) || group.pieces.some(piece => piece.name.toLocaleLowerCase('fr').includes(search)))
+        .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
+
+    grid.innerHTML = '';
+    grid.classList.add('artifact-sets-grid');
+    if (!sortedGroups.length) {
+        grid.innerHTML = '<p class="artifact-empty">Aucun set d’artéfacts trouvé.</p>';
+        return;
+    }
+
+    sortedGroups.forEach(group => {
+        const five = group.pieces.filter(piece => Number(piece.rarity) === 5).length;
+        const four = group.pieces.filter(piece => Number(piece.rarity) === 4).length;
+        const cover = group.pieces.find(piece => Number(piece.rarity) === 5) || group.pieces[0];
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'artifact-set-card';
+        card.innerHTML = `
+            <img src="${cover.icon || ''}" alt="" loading="lazy">
+            <span class="artifact-set-card-info">
+                <strong>${escapeHtml(group.name)}</strong>
+                <span><b class="artifact-rarity-five">★★★★★</b> ${five}/5 pièces <i>·</i> <b class="artifact-rarity-four">★★★★</b> ${four}/5 pièces</span>
+            </span>
+            <span class="artifact-set-chevron" aria-hidden="true">›</span>`;
+        card.addEventListener('click', () => openArtifactSet(group));
+        grid.appendChild(card);
+    });
+}
+
+function openArtifactSet(group) {
+    const modal = document.getElementById('detailsModal');
+    const body = document.getElementById('modalBody');
+    if (!modal || !body) return;
+    const pieceTypes = ['Fleur de la vie', 'Plume de la mort', 'Sables du temps', 'Coupe d’éonothème', 'Diadème de Logos'];
+    const rarityMarkup = (rarity, label, className) => {
+        const pieces = pieceTypes.map(type => {
+            const item = group.pieces.find(piece => Number(piece.rarity) === rarity && normalizeArtifactSetName(piece.type) === normalizeArtifactSetName(type));
+            return `<article class="artifact-piece-card ${item ? '' : 'is-missing'}">
+                ${item ? `<img src="${item.icon || ''}" alt="${escapeHtml(item.name)}" loading="lazy">` : '<div class="artifact-piece-placeholder">?</div>'}
+                <div class="artifact-piece-info"><span class="artifact-piece-type">${escapeHtml(type)}</span>
+                ${item ? `<strong>${escapeHtml(item.name)}</strong><details><summary>Voir la description</summary><p>${escapeHtml(item.description || 'Aucune description disponible.')}</p></details>` : '<span class="artifact-piece-missing">Pièce non renseignée</span>'}</div>
+            </article>`;
+        }).join('');
+        return `<section class="artifact-rarity-section"><h3 class="${className}">${label}</h3><div class="artifact-pieces-grid">${pieces}</div></section>`;
+    };
+    const representative = group.pieces.find(piece => piece.effect) || group.pieces[0];
+    body.innerHTML = `<div class="artifact-set-detail"><p class="artifact-detail-kicker">SET D’ARTÉFACTS</p><h2>${escapeHtml(group.name)}</h2>
+        ${representative?.effect ? `<div class="artifact-set-effect"><h3>Bonus du set</h3><p>${representative.effect}</p></div>` : ''}
+        ${rarityMarkup(5, '★★★★★ 5 étoiles', 'artifact-rarity-five')}
+        ${rarityMarkup(4, '★★★★ 4 étoiles', 'artifact-rarity-four')}
+    </div>`;
+    modal.classList.add('open');
+}
+
 function render() {
     const grid = document.getElementById('mainGrid');
     if (!grid) return;
@@ -2860,6 +2941,18 @@ function render() {
         renderArchonQuests(grid);
         return;
     }
+    if (currentTab === 'artifacts') {
+        grid.classList.remove('talents-view');
+        const rarityFilters = document.getElementById('rarityFilters');
+        const artifactFilters = document.getElementById('ArtifactFilter');
+        if (rarityFilters) rarityFilters.style.display = 'none';
+        if (artifactFilters) artifactFilters.style.display = 'none';
+        renderArtifactSets(grid);
+        return;
+    }
+    const rarityFilters = document.getElementById('rarityFilters');
+    if (rarityFilters) rarityFilters.style.display = 'flex';
+    grid.classList.remove('artifact-sets-grid');
 
     // --- VUES D'ORIGINE DU SITE ---
     if (currentTab === 'talents' || currentTab === 'constellations') {

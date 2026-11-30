@@ -541,3 +541,61 @@ h1 { color: var(--primary-color); margin-bottom: 5px; }
 .archon-subchapter-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
 .archon-subchapter-head h3{margin:0;color:#d9c18f;font-size:1.12rem}
 .archon-subchapter .archon-quest-list{padding-top:12px}
+
+/* --- Artéfacts : navigation par sets --- */
+.item-grid.artifact-sets-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    align-content: start;
+    gap: 14px;
+}
+.artifact-set-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 92px;
+    padding: 13px 15px;
+    text-align: left;
+    color: var(--text-color);
+    background: var(--card-bg);
+    border: 1px solid #34394b;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color .18s ease, transform .18s ease, background .18s ease;
+}
+.artifact-set-card:hover { border-color: var(--rarity-5); background: #242633; transform: translateY(-2px); }
+.artifact-set-card > img { width: 62px; height: 62px; flex: 0 0 62px; object-fit: contain; border-radius: 9px; background: #14151d; }
+.artifact-set-card-info { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 7px; }
+.artifact-set-card-info strong { color: #f0d7a2; font-size: .98rem; line-height: 1.3; }
+.artifact-set-card-info > span { color: #b9bdc8; font-size: .78rem; white-space: nowrap; }
+.artifact-set-card-info i { color: #777d8e; font-style: normal; padding: 0 3px; }
+.artifact-rarity-five { color: var(--rarity-5); }
+.artifact-rarity-four { color: var(--rarity-4); }
+.artifact-set-chevron { color: #e7c98a; font-size: 2rem; line-height: 1; }
+.artifact-empty { grid-column: 1 / -1; color: #b9bdc8; text-align: center; padding: 30px; }
+.artifact-set-detail { display: flex; flex-direction: column; gap: 18px; }
+.artifact-detail-kicker { margin: 0; color: #e7c98a; font-size: .72rem; font-weight: 800; letter-spacing: .16em; }
+.artifact-set-detail > h2 { margin: -12px 0 0; color: #f0d7a2; }
+.artifact-set-effect { padding: 14px 16px; border: 1px solid #3a3e50; border-radius: 10px; background: #20222f; }
+.artifact-set-effect h3 { margin: 0 0 8px; color: #e7c98a; font-size: 1rem; }
+.artifact-set-effect p { margin: 0; color: #d0d2d9; line-height: 1.55; }
+.artifact-rarity-section { display: flex; flex-direction: column; gap: 10px; }
+.artifact-rarity-section > h3 { margin: 4px 0 0; font-size: 1.08rem; }
+.artifact-pieces-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+.artifact-piece-card { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 11px; background: #20222f; border: 1px solid #383c4e; border-radius: 10px; }
+.artifact-piece-card > img, .artifact-piece-placeholder { width: 58px; height: 58px; flex: 0 0 58px; object-fit: contain; border-radius: 8px; background: #151720; }
+.artifact-piece-placeholder { display: grid; place-items: center; color: #858b99; font-size: 1.5rem; }
+.artifact-piece-info { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 5px; }
+.artifact-piece-type { color: #aeb5c0; font-size: .72rem; }
+.artifact-piece-info > strong { color: #f1e2c5; font-size: .86rem; line-height: 1.3; }
+.artifact-piece-info details { color: #b9bdc8; font-size: .76rem; }
+.artifact-piece-info summary { color: #d9bd83; cursor: pointer; }
+.artifact-piece-info details p { margin: 6px 0 0; line-height: 1.45; }
+.artifact-piece-card.is-missing { opacity: .58; border-style: dashed; }
+.artifact-piece-missing { color: #858b99; font-size: .78rem; }
+@media (max-width: 600px) {
+    .item-grid.artifact-sets-grid { grid-template-columns: 1fr; }
+    .artifact-pieces-grid { grid-template-columns: 1fr; }
+    .artifact-set-card-info > span { white-space: normal; }
+}
