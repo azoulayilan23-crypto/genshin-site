@@ -993,6 +993,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "id": "main-1796074254299",
         "title": "Fontaine",
         "subchapters": []
+    },
+    {
+        "id": "main-1796074262348",
+        "title": "Natlan",
+        "subchapters": []
     }
 ]
 });
