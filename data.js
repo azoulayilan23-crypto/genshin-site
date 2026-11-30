@@ -1002,6 +1002,14 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "description": "",
         "quests": [],
         "comments": []
+    },
+    {
+        "id": "chapter-1796072721276",
+        "title": "Chapitre VII - Acte 1 : L'impitoyable hiver éternel",
+        "region": "Snezhnaya",
+        "description": "",
+        "quests": [],
+        "comments": []
     }
 ]
 });
