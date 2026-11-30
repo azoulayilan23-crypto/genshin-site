@@ -964,14 +964,6 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "comments": []
     },
     {
-        "id": "chapter-1796072538868",
-        "title": "Chapitre II - Prologue : Vent d'automne et feuilles écarlates",
-        "region": "Inazuma",
-        "description": "",
-        "quests": [],
-        "comments": []
-    },
-    {
         "id": "chapter-1796072565861",
         "title": "Chapitre III - Acte 1 :  À travers la brume et les forêts",
         "region": "Sumeru",
