@@ -957,7 +957,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
     },
     {
         "id": "chapter-1796072467638",
-        "title": "Chapitre 1 - Acte 1 : La terre mystique aux mille rochers",
+        "title": "Chapitre I - Acte 1 : La terre mystique aux mille rochers",
         "region": "Liyue",
         "description": "",
         "quests": [],
