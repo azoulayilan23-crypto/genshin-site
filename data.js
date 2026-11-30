@@ -731,7 +731,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "text": "Au début du jeux, on aura le choix entre 2 personnage principaux identiques. « Lumine » qui est le personnage principale féminin et « Aether » qui est le personnage principale masculin. En fonction de qui on choisis, le mot « frère » sera remplacé par « sœur » et inversement… Pareilles pour quelques autres dialogues. J’ai donc fait le jeux avec Aether comme personnage principal.\n_____________________________________________________________________________________________________________________________________________________________________________________________________________________________"
             },
             {
-                "anchor": "Informations concernant les quêtes d'Archons :",
+                "anchor": "Informations supplémentaire concernant les quêtes d'Archons :",
                 "text": "Si jamais vous voyez Voyageur écrit, c'est tout à fait normal. Il faudra juste remplacer le terme Voyageur par celui que vous avez choisis lorsque que vous avez dus choisir l'un des deux jumeaux.\nDes fois, vous allez voir \"??? : \" avec un texte, c'est également normal. C'est juste un personnage qu'on ne connait pas car il n'a pas encore été mentionné dans le texte. A pars si a la suite des \"??? : \" le(s) personnage(s) qui parles sont : Paimon, Nous (Voyageur), ou tout autre personnages connus, généralement ça sera toujours celui qu'on ne connait pas.\nEt pars moments, vous allez apercevoir des \"REMEMBRANCE : \". Ça veut juste dire que dans le jeux, une fois les quêtes en question terminés, vous pourrez revivre les scènes ou il y'a marqués \"REMEMBRANCE\" en cliquant dessus."
             }
         ]
