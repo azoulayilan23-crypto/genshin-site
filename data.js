@@ -994,6 +994,14 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "description": "",
         "quests": [],
         "comments": []
+    },
+    {
+        "id": "chapter-1796072680189",
+        "title": "Chant de l'astre de la nuit - Prélude : Le voyage de retour",
+        "region": "Nod-Krai",
+        "description": "",
+        "quests": [],
+        "comments": []
     }
 ]
 });
