@@ -954,6 +954,21 @@ const LOCAL_GENSHIN_SOURCE = () => ({
             }
         ],
         "comments": []
+    },
+    {
+        "id": "chapter-1796072467638",
+        "title": "Chapitre 1 - Acte 1 : La terre mystique aux mille rochers",
+        "region": "Liyue",
+        "description": "",
+        "quests": [
+            {
+                "id": "quest-1796072482571",
+                "title": "Nouvelle quête",
+                "description": "",
+                "content": ""
+            }
+        ],
+        "comments": []
     }
 ]
 });
