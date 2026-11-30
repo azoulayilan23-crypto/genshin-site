@@ -964,14 +964,6 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "comments": []
     },
     {
-        "id": "chapter-1796072565861",
-        "title": "Chapitre III - Acte 1 :  À travers la brume et les forêts",
-        "region": "Sumeru",
-        "description": "",
-        "quests": [],
-        "comments": []
-    },
-    {
         "id": "chapter-1796072610292",
         "title": "Chapitre IV - Acte 1 : Prélude de blancheur et de noirceur",
         "region": "Fontaine",
