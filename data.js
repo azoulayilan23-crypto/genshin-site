@@ -983,6 +983,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "id": "main-1796074226825",
         "title": "Inazuma",
         "subchapters": []
+    },
+    {
+        "id": "main-1796074241131",
+        "title": "Sumeru",
+        "subchapters": []
     }
 ]
 });
