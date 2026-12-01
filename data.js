@@ -713,7 +713,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "subchapters": [
             {
                 "id": "chapter-introduction",
-                "title": "Sans titre",
+                "title": "Commencement",
                 "description": "Début de Genshin Impact :\nUne divinité a emmené loin de vous votre sœur pour vous prolonger ensuite dans un profond sommeil. À votre réveil, vous errez, solitaire avant de faire la rencontre d’une sympathique créature (volante) nommée Paimon. (Qu’on à pêcher dans l’eau après 2 mois et qui sera notre guide pendant tout le long de notre aventure)\nAinsi débute votre périple à travers le continent Teyvat…",
                 "quests": [
                     {
