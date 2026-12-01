@@ -734,10 +734,6 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         "comments": [
             {
                 "anchor": "",
-                "text": "Une divinité a emmené loin de vous votre frère, pour vous plonger ensuite dans un profond sommeil. À votre réveil, vous errez, solitaire, avant de faire la rencontre d'une sympathique créature nommée Paimon. Ainsi débute votre périple à travers le continent Teyvat..."
-            },
-            {
-                "anchor": "",
                 "text": "Au début du jeux, on aura le choix entre 2 personnage principaux identiques. « Lumine » qui est le personnage principale féminin et « Aether » qui est le personnage principale masculin. En fonction de qui on choisis, le mot « frère » sera remplacé par « sœur » et inversement… Pareilles pour quelques autres dialogues. J’ai donc fait le jeux avec Aether comme personnage principal.\n_____________________________________________________________________________________________________________________________________________________________________________________________________________________________"
             },
             {
