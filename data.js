@@ -719,7 +719,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                     {
                         "id": "quest-introduction",
                         "title": "Sur les traces du nomade",
-                        "description": "Premiers pas de votre aventure à travers Teyvat.",
+                        "description": "Une divinité a emmené loin de vous votre soeur, pour vous plonger ensuite dans un profond sommeil. À votre réveil, vous errez, solitaire, avant de faire la rencontre d'une sympathique créature nommée Paimon (qu'on a pécher 2 mois après notre réveil). Ainsi débute votre périple à travers le continent Teyvat...",
                         "content": "Suivez Paimon.\nDébloquez le point de téléportation.\nAllez au pied de la falaise.\nEscaladez le sommet de la paroi rocheuse."
                     },
                     {
