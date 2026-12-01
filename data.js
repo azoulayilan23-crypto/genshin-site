@@ -733,7 +733,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
         ],
         "comments": [
             {
-                "anchor": "frère",
+                "anchor": "",
                 "text": "Une divinité a emmené loin de vous votre frère, pour vous plonger ensuite dans un profond sommeil. À votre réveil, vous errez, solitaire, avant de faire la rencontre d'une sympathique créature nommée Paimon. Ainsi débute votre périple à travers le continent Teyvat..."
             },
             {
