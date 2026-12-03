@@ -1852,7 +1852,7 @@ function renderAdmin(grid) {
             <button type="button" class="admin-mode-btn${adminMode === 'edit' ? ' active' : ''}" data-admin-mode="edit">✏️ Modifier un élément existant</button>
         </div>` : '';
     const pickerHtml = (editing && !adminEditTarget) ? `<div class="edit-picker">
-            <label>Quel élément voulez-vous modifier ? (${escapeHtml(ADMIN_CATEGORIES[adminCategory].switchLabel)})</label>
+            <label>Quel élément voulezDirigez modifier ? (${escapeHtml(ADMIN_CATEGORIES[adminCategory].switchLabel)})</label>
             <input type="text" id="editSearch" placeholder="Tapez une partie du nom…" autocomplete="off">
             <div id="editResults" class="edit-results"></div>
         </div>` : '';
@@ -2695,11 +2695,29 @@ async function saveArchonChapters() {
 function exportArchonChapters() {
     downloadTextFile(JSON.stringify(archonChapters, null, 2), 'quetes-archons.json');
 }
+function isLikelyActionObjective(line) {
+    const normalized = String(line || '')
+        .replace(/[\u00a0\u202f]/g, ' ')
+        .trim();
+
+    if (!normalized) return false;
+
+    // On examine le premier mot de la consigne.
+    const match = normalized.match(/^([\p{L}][\p{L}'’-]*)\b/u);
+    if (!match) return false;
+
+    const firstWord = match[1].toLocaleLowerCase('fr');
+
+    // Formes courantes de l'impératif français :
+    // -ez : Suivez, cherchez, examinez...
+    // -ons : Allons, continuons...
+    // -e / -es / -s / -x : avance, prends, viens...
+    return /(?:ez|ons|-vous)$/.test(firstWord);
+}
 function renderArchonContent(content) {
     const lines = String(content || '').split('\n');
     const html = [];
     let passageMode = '';
-    const actionStart = /^(?:Appuyez|Maintenez|Enquêtez|Enquetez|Avancez|Suivez|Allez|Va|Parlez|Nagez|Rendez-vous|Dirigez-vous|Entrez|Retournez|Rejoignez|Retrouvez|Examinez|Cherchez|Trouvez|Éliminez|Eliminez|Battez|Activez|Désactivez|Desactivez|Touchez|Approchez|Écoutez|Ecoutez|Attendez|Utilisez|Ouvrez|Fermez|Quittez|Descendez|Montez|Traversez|Revenez|Continuez|Accompagnez|Récupérez|Recuperez|Prenez|Ramassez|Affrontez|Terminez|Discutez|Interrogez|Aidez|Faites|Poursuivez|Explorez|Inspectez|Déverrouillez|Deverrouillez|Débloquez|Debloquez|Observez|Partez|Escaladez|Glissez|Plongez|Récupérez|Recueillez|Collectez|Obtenez|Éliminez|Détruisez|Detruisez|Vainquez|Atteignez|Rejoignez|Trouvez|Cherchez|Rassemblez|Interagissez|Lisez|Écoutez|Regardez|Protégez|Protegez|Défendez|Defendez|Escortez|Libérez|Liberez|Sauvez|Apportez|Livrez|Donnez|Remettez|Déposez|Deposez|Placez|Installez|Déclenchez|Declenchez|Lancez|Esquivez|Sautez|Grimpez|Franchissez|Parcourez|Découvrez|Decouvrez|Répondez|Repondez|Choisissez|Sélectionnez|Selectionnez|Déplacez|Deplacez|Recommencez|Effectuez|Réalisez|Realisez|Chargez|Relâchez|Relachez|Cliquez|Maintenir|Allumer|Éteindre|Eteindre)\b/i;
     for (let i = 0; i < lines.length;) {
         const normalizedLine = lines[i].replace(/[\u00a0\u202f]/g, ' ').trim();
         if (!normalizedLine) {
@@ -2745,7 +2763,7 @@ function renderArchonContent(content) {
         }
         // Les objectifs sont prioritaires : un passage REMEMBRANCE ne doit pas
         // masquer une consigne commençant par un verbe d'action.
-        if (actionStart.test(normalizedLine)) {
+        if (isLikelyActionObjective(normalizedLine)) {
             html.push(`<div class="archon-objective-line"><span class="archon-objective-label">Objectif</span><span>${escapeHtml(normalizedLine)}</span></div>`);
         } else if (passageMode === 'remembrance') {
             html.push(`<p class="archon-remembrance-line archon-remembrance-text"><span>${escapeHtml(normalizedLine)}</span></p>`);
