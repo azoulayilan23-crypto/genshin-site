@@ -1246,6 +1246,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397478578",
                 "title": "Chapitre VII - Acte 2 : Nocturne de spectre",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397491710",
+                "title": "Chapitre VII - Acte 3 : Nuit blanche, comme un rêve au réveil",
+                "quests": []
             }
         ]
     }
