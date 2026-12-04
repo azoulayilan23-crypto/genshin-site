@@ -1164,6 +1164,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397131966",
                 "title": "Chapitre V - Acte 5 : Ode à la résurrection incandescente",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397152835",
+                "title": "Chapitre V - Acte 6 : L'espace-temps qui est vôtre",
+                "quests": []
             }
         ]
     },
