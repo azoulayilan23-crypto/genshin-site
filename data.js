@@ -1036,6 +1036,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796394715870",
                 "title": "Chapitre II - Acte 3 : Omniprésence sur les mortels",
                 "quests": []
+            },
+            {
+                "id": "sub-1796394738359",
+                "title": "Chapitre II - Acte 4 : Requiem des profondeurs résonnantes",
+                "quests": []
             }
         ]
     },
