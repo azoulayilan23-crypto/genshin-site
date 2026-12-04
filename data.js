@@ -1108,6 +1108,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796395458947",
                 "title": "Chapitre IV - Acte 3 : Vers les étoiles brillant dans les profondeurs",
                 "quests": []
+            },
+            {
+                "id": "sub-1796395566274",
+                "title": "Chapitre IV - Acte 4 : Imminence de l'apocalypse",
+                "quests": []
             }
         ]
     },
