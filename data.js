@@ -983,6 +983,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "title": "Chapitre I - Acte 2 : Adieu à l'Exuvia",
                 "description": "",
                 "quests": []
+            },
+            {
+                "id": "sub-1796393501677",
+                "title": "Une étoile en approche",
+                "quests": []
             }
         ]
     },
