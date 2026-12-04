@@ -209,9 +209,11 @@ if (typeof LOCAL_GENSHIN_DATA !== 'undefined') {
 }
 
 
+
 // --- CONNEXION ADMINISTRATEUR VIA CLOUDFLARE WORKER ---
 const WORKER_URL = 'https://genshin-site-api.azoulay23.workers.dev';
 const ADMIN_SESSION_KEY = 'genshin_admin_session';
+const ADMIN_REVEAL_KEY = 'genshin_admin_reveal';
 
 function getAdminSession() {
     try {
@@ -224,6 +226,24 @@ function getAdminSession() {
 function isAdminMode() {
     return !!getAdminSession();
 }
+
+// L'adresse ?admin=1 fait apparaître le bouton Admin
+(function activateAdminFromUrl() {
+    try {
+        const params = new URLSearchParams(location.search);
+        if (!params.has('admin')) return;
+
+        sessionStorage.setItem(ADMIN_REVEAL_KEY, '1');
+
+        params.delete('admin');
+        const query = params.toString();
+        history.replaceState(
+            null,
+            '',
+            location.pathname + (query ? '?' + query : '') + location.hash
+        );
+    } catch (e) {}
+})();
 
 async function loginAdmin() {
     const password = prompt('Mot de passe administrateur :');
@@ -250,15 +270,29 @@ async function loginAdmin() {
     }
 }
 
+// Le bouton reste caché sauf après utilisation de ?admin=1
 (function configureAdminTabVisibility() {
     const adminTab = document.querySelector('.tab-btn[data-tab="admin"]');
-    if (!adminTab || isAdminMode()) return;
+    if (!adminTab) return;
 
+    let revealed = false;
+    try {
+        revealed = sessionStorage.getItem(ADMIN_REVEAL_KEY) === '1';
+    } catch (e) {}
+
+    if (!revealed) {
+        adminTab.style.display = 'none';
+        return;
+    }
+
+    // Capture le clic avant le gestionnaire général des onglets
     adminTab.addEventListener('click', async (event) => {
+        if (isAdminMode()) return;
+
         event.preventDefault();
         event.stopImmediatePropagation();
         await loginAdmin();
-    });
+    }, true);
 })();
 
 
