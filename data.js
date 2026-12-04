@@ -1251,6 +1251,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397491710",
                 "title": "Chapitre VII - Acte 3 : Nuit blanche, comme un rêve au réveil",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397511515",
+                "title": "Chapitre VII - Acte 4 : Un rekviem pour l'au-delà",
+                "quests": []
             }
         ]
     }
