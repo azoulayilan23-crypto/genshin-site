@@ -992,7 +992,14 @@ const LOCAL_GENSHIN_SOURCE = () => ({
             {
                 "id": "sub-1796393554169",
                 "title": "Chapitre 1 - Acte 4 : Dainsleif",
-                "quests": []
+                "quests": [
+                    {
+                        "id": "quest-1796394081270",
+                        "title": "Informations",
+                        "description": "",
+                        "content": "Je n'ai pas accès aux informations concernant cette quête. Mais comme le dit le titre du chapitre, on rencontre un étrange personnage qui se nomme Dainsleif."
+                    }
+                ]
             },
             {
                 "id": "sub-1796393577176",
