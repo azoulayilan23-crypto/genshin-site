@@ -1003,7 +1003,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
             },
             {
                 "id": "sub-1796393577176",
-                "title": "Intermède - Acte 1 : Retour de la grue dans le vent",
+                "title": "Chapitre1 - Acte 4 : Nous serons enfin réunis",
                 "quests": []
             }
         ]
