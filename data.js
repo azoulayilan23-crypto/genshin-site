@@ -1175,7 +1175,13 @@ const LOCAL_GENSHIN_SOURCE = () => ({
     {
         "id": "main-1796074271335",
         "title": "Nod-Krai",
-        "subchapters": []
+        "subchapters": [
+            {
+                "id": "sub-1796397197938",
+                "title": "Chant de l'astre de la nuit - Prélude : Le voyage de retour",
+                "quests": []
+            }
+        ]
     },
     {
         "id": "main-1796074285138",
