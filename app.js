@@ -208,58 +208,59 @@ if (typeof LOCAL_GENSHIN_DATA !== 'undefined') {
     }
 }
 
-// --- MODE ADMIN : l'onglet Admin n'est visible que sur votre navigateur ---
-// Pour l'activer, ouvrez le site une fois avec  ?admin=VOTRE_CODE  (ex : https://monsite.github.io/?admin=changez-moi).
-// ⚠️ Ce n'est PAS une sécurité (le code est lisible dans ce fichier) : cela masque simplement le bouton aux visiteurs.
-// Un visiteur ne peut de toute façon rien modifier pour les autres : le site est statique et il n'a aucun accès à votre GitHub.
-const ADMIN_SECRET_CODE = 'MVTMJSUN';   // ← remplacez par votre propre code
-const ADMIN_FLAG_KEY = 'genshin_admin';
 
-function isAdminMode() {
-    try { return localStorage.getItem(ADMIN_FLAG_KEY) === '1'; } catch (e) { return false; }
+// --- CONNEXION ADMINISTRATEUR VIA CLOUDFLARE WORKER ---
+const WORKER_URL = 'https://genshin-site-api.azoulay23.workers.dev';
+const ADMIN_SESSION_KEY = 'genshin_admin_session';
+
+function getAdminSession() {
+    try {
+        return sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+    } catch (e) {
+        return '';
+    }
 }
 
-(function activateAdminFromUrl() {
-    try {
-        const params = new URLSearchParams(location.search);
-        if (!params.has('admin')) return;
-        if (params.get('admin') === ADMIN_SECRET_CODE) localStorage.setItem(ADMIN_FLAG_KEY, '1');
-        params.delete('admin');
-        const query = params.toString();
-        history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + location.hash);
-    } catch (e) {}
-})();
+function isAdminMode() {
+    return !!getAdminSession();
+}
 
-function isLocalDevelopment() {
-    return location.protocol === 'file:' || ['localhost', '127.0.0.1', '::1'].includes(location.hostname);
+async function loginAdmin() {
+    const password = prompt('Mot de passe administrateur :');
+    if (password === null) return;
+
+    try {
+        const response = await fetch(`${WORKER_URL}/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.token) {
+            alert(data.error || 'Mot de passe incorrect.');
+            return;
+        }
+
+        sessionStorage.setItem(ADMIN_SESSION_KEY, data.token);
+        location.reload();
+    } catch (e) {
+        alert('Impossible de contacter le serveur de connexion.');
+    }
 }
 
 (function configureAdminTabVisibility() {
     const adminTab = document.querySelector('.tab-btn[data-tab="admin"]');
-    if (!adminTab) return;
+    if (!adminTab || isAdminMode()) return;
 
-    // En local, le bouton reste visible même lorsque le mode Admin est verrouillé.
-    // Le mot de passe est demandé au clic ; sur le site en ligne, le fonctionnement par URL reste inchangé.
-    if (!isAdminMode() && !isLocalDevelopment()) {
-        adminTab.style.display = 'none';
-        return;
-    }
-
-    if (!isAdminMode() && isLocalDevelopment()) {
-        adminTab.addEventListener('click', (event) => {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            const enteredCode = prompt('Mot de passe administrateur :');
-            if (enteredCode === null) return;
-            if (enteredCode === ADMIN_SECRET_CODE) {
-                try { localStorage.setItem(ADMIN_FLAG_KEY, '1'); } catch (e) {}
-                location.reload();
-            } else {
-                alert('Mot de passe incorrect.');
-            }
-        });
-    }
+    adminTab.addEventListener('click', async (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        await loginAdmin();
+    });
 })();
+
 
 let currentTab = 'characters';
 let currentElementFilter = 'all';
@@ -1674,7 +1675,7 @@ function setupGithubSection(grid) {
     });
 
     document.getElementById('adminLogoutBtn').addEventListener('click', () => {
-        localStorage.removeItem(ADMIN_FLAG_KEY);
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
         location.reload();
     });
 }
@@ -3058,7 +3059,7 @@ function openArtifactSet(group) {
     };
     const representative = group.pieces.find(piece => piece.effect) || group.pieces[0];
     body.innerHTML = `<div class="artifact-set-detail"><p class="artifact-detail-kicker">SET D’ARTÉFACTS</p><h2>${escapeHtml(group.name)}</h2>
-        ${representative?.effect ? `<div class="artifact-set-effect"><h3>Bonus du set</h3><p>${representative.effect}</p></div>` : ''}
+        ${representative?.effect ? `<div class="artifact-set-effect"><h3>Bonus du set</h3><p>${escapeHtml(representative.effect)}</p></div>` : ''}
         ${rarityMarkup(5, '★★★★★ 5 étoiles', 'artifact-rarity-five')}
         ${rarityMarkup(4, '★★★★ 4 étoiles', 'artifact-rarity-four')}
     </div>`;
