@@ -1220,6 +1220,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397387265",
                 "title": "Chant de l'astre de la nuit - Acte 8 : La lune véritable",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397402040",
+                "title": "Chant de l'astre de la nuit - Acte 9 : Alors que tout sombre dans le vide",
+                "quests": []
             }
         ]
     },
