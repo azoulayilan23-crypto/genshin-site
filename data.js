@@ -1093,7 +1093,13 @@ const LOCAL_GENSHIN_SOURCE = () => ({
     {
         "id": "main-1796074254299",
         "title": "Fontaine",
-        "subchapters": []
+        "subchapters": [
+            {
+                "id": "sub-1796395238812",
+                "title": "Chapitre IV - Acte 1 : Prélude de blancheur et de noirceur",
+                "quests": []
+            }
+        ]
     },
     {
         "id": "main-1796074262348",
