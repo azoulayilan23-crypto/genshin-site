@@ -1225,6 +1225,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397402040",
                 "title": "Chant de l'astre de la nuit - Acte 9 : Alors que tout sombre dans le vide",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397425531",
+                "title": "Chant de l'astre de la nuit - Acte 10 : Vérité du Purana",
+                "quests": []
             }
         ]
     },
