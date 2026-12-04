@@ -1266,6 +1266,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397525793",
                 "title": "Chapitre VII - Acte 5 : Heure de la ruine",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397593600",
+                "title": "Chapitre VII - Acte 6 : Un hier envoyé de l'autre côté",
+                "quests": []
             }
         ]
     }
