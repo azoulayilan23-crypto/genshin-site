@@ -1072,6 +1072,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796394918705",
                 "title": "Chapitre III - Acte 4 : Le roi Deshret et les trois mages",
                 "quests": []
+            },
+            {
+                "id": "sub-1796394956038",
+                "title": "Chapitre III - Acte 5 : Pulsation akashienne et montée de la flamme de kalpa",
+                "quests": []
             }
         ]
     },
