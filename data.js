@@ -1241,6 +1241,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397447969",
                 "title": "Chapitre VII - Acte 1 : L'impitoyable hiver éternel",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397478578",
+                "title": "Chapitre VII - Acte 2 : Nocturne de spectre",
+                "quests": []
             }
         ]
     }
