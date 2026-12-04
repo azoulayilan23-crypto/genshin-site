@@ -1215,6 +1215,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397369515",
                 "title": "Chant de l'astre de la nuit - Acte 7 : Un voyageur, par une nuit d'hiver",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397387265",
+                "title": "Chant de l'astre de la nuit - Acte 8 : La lune véritable",
+                "quests": []
             }
         ]
     },
