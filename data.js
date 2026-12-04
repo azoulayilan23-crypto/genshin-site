@@ -1144,6 +1144,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796396269556",
                 "title": "Chapitre V - Acte 2 : Pierres noires sous des blanches",
                 "quests": []
+            },
+            {
+                "id": "sub-1796396296779",
+                "title": "Chapitre V - Acte 3 : Au-delà de la fumée et des miroirs",
+                "quests": []
             }
         ]
     },
