@@ -1044,7 +1044,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
             },
             {
                 "id": "sub-1796394767606",
-                "title": "Intermède - Acte 2 : Sentier perilleux",
+                "title": "Intermède - Acte 2 : Sentier périlleux",
                 "quests": []
             }
         ]
