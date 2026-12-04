@@ -1085,7 +1085,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
             },
             {
                 "id": "sub-1796395006720",
-                "title": "Intermède - Acte 3 : Genèse inversée",
+                "title": "Chapitre III - Acte 6 : Caribert",
                 "quests": []
             }
         ]
