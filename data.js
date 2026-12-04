@@ -996,8 +996,8 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                     {
                         "id": "quest-1796394081270",
                         "title": "Informations",
-                        "description": "Je n'ai pas accès aux informations concernant cette quête. Mais comme le dit le titre du chapitre, on rencontre un étrange personnage qui se nomme Dainsleif.",
-                        "content": ""
+                        "description": "",
+                        "content": "Je n'ai pas accès aux informations concernant cette quête. Mais comme le dit le titre du chapitre, on rencontre un étrange personnage qui se nomme Dainsleif."
                     }
                 ]
             },
@@ -1230,7 +1230,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397425531",
                 "title": "Chant de l'astre de la nuit - Acte 10 : Vérité du Purana",
                 "quests": []
-            },
+            }
         ]
     },
     {
