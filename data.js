@@ -1139,6 +1139,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796396190030",
                 "title": "Chapitre V - Acte 1 : Fleurs radieuses lors d'un périple sous le soleil brûlant",
                 "quests": []
+            },
+            {
+                "id": "sub-1796396269556",
+                "title": "Chapitre V - Acte 2 : Pierres noires sous des blanches",
+                "quests": []
             }
         ]
     },
