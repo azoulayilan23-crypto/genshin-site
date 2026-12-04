@@ -1149,6 +1149,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796396296779",
                 "title": "Chapitre V - Acte 3 : Au-delà de la fumée et des miroirs",
                 "quests": []
+            },
+            {
+                "id": "sub-1796396314280",
+                "title": "Chapitre V - Acte 4 : L'arc-en-ciel voué à brûler",
+                "quests": []
             }
         ]
     },
