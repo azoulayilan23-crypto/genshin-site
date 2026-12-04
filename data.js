@@ -1052,7 +1052,13 @@ const LOCAL_GENSHIN_SOURCE = () => ({
     {
         "id": "main-1796074241131",
         "title": "Sumeru",
-        "subchapters": []
+        "subchapters": [
+            {
+                "id": "sub-1796394825298",
+                "title": "Chapitre III - Acte 1 : À travers la brume et les forêts",
+                "quests": []
+            }
+        ]
     },
     {
         "id": "main-1796074254299",
