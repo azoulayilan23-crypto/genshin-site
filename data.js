@@ -1123,6 +1123,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796396143971",
                 "title": "Chapitre IV - Acte 6 : Histoire du soir",
                 "quests": []
+            },
+            {
+                "id": "sub-1796396161085",
+                "title": "Intermède - Acte 4 : Paralogisme",
+                "quests": []
             }
         ]
     },
