@@ -1077,6 +1077,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796394956038",
                 "title": "Chapitre III - Acte 5 : Pulsation akashienne et montée de la flamme de kalpa",
                 "quests": []
+            },
+            {
+                "id": "sub-1796394986886",
+                "title": "Chapitre III - Acte 6 : Caribert",
+                "quests": []
             }
         ]
     },
