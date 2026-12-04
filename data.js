@@ -1198,7 +1198,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
             },
             {
                 "id": "sub-1796397291343",
-                "title": "Chant de l'astre de la nuit - Acte 4 : Élégie sous la lune evanescente",
+                "title": "Chant de l'astre de la nuit - Acte 4 : Élégie sous la lune évanescente",
                 "quests": []
             }
         ]
