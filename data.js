@@ -1236,7 +1236,13 @@ const LOCAL_GENSHIN_SOURCE = () => ({
     {
         "id": "main-1796074285138",
         "title": "Snezhnaya",
-        "subchapters": []
+        "subchapters": [
+            {
+                "id": "sub-1796397447969",
+                "title": "Chapitre VII - Acte 1 : L'impitoyable hiver éternel",
+                "quests": []
+            }
+        ]
     }
 ]
 });
