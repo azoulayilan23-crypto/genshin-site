@@ -1205,6 +1205,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397324870",
                 "title": "Chant de l'astre de la nuit - Acte 5 : Une nocturne au grand nord",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397344825",
+                "title": "Chant de l'astre de la nuit - Acte 6 : Clair de lune dans la brume matinale",
+                "quests": []
             }
         ]
     },
