@@ -1185,6 +1185,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397218754",
                 "title": "Chant de l'astre de la nuit - Acte 1 : Ballet parmi marées enneigées et bosquets givrés",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397243391",
+                "title": "Chant de l'astre de la nuit - Acte 2 : Élégie de la poussière et des lanternes",
+                "quests": []
             }
         ]
     },
