@@ -211,7 +211,7 @@ if (typeof LOCAL_GENSHIN_DATA !== 'undefined') {
 
 
 // --- CONNEXION ADMINISTRATEUR VIA CLOUDFLARE WORKER ---
-const WORKER_URL = 'https://genshin-site-api.azoulay23.workers.dev';
+const WORKER_URL = 'https://genshin-site-api.azoulayilan23.workers.dev';
 const ADMIN_SESSION_KEY = 'genshin_admin_session';
 const ADMIN_REVEAL_KEY = 'genshin_admin_reveal';
 
