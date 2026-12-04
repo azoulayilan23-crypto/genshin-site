@@ -1118,6 +1118,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796396109916",
                 "title": "Chapitre IV - Acte 5 : Mascarade des coupables",
                 "quests": []
+            },
+            {
+                "id": "sub-1796396143971",
+                "title": "Chapitre IV - Acte 6 : Histoire du soir",
+                "quests": []
             }
         ]
     },
