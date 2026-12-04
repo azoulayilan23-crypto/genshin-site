@@ -988,6 +988,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796393501677",
                 "title": "Chapitre I - Acte 3 : Une étoile en approche",
                 "quests": []
+            },
+            {
+                "id": "sub-1796393554169",
+                "title": "Chapitre 1 - Acte 4 : Nous seronss enfin réunis",
+                "quests": []
             }
         ]
     },
