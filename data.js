@@ -1062,6 +1062,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796394873071",
                 "title": "Chapitre III - Acte 2 : L'aube accordant mille roses",
                 "quests": []
+            },
+            {
+                "id": "sub-1796394891139",
+                "title": "Chapitre III - acte 3 : Rêves, futilité et tromperie",
+                "quests": []
             }
         ]
     },
