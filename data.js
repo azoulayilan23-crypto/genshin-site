@@ -1041,6 +1041,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796394738359",
                 "title": "Chapitre II - Acte 4 : Requiem des profondeurs résonnantes",
                 "quests": []
+            },
+            {
+                "id": "sub-1796394767606",
+                "title": "Intermède - Acte 2 : Sentier perilleux",
+                "quests": []
             }
         ]
     },
