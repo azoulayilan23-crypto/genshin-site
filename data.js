@@ -1134,7 +1134,13 @@ const LOCAL_GENSHIN_SOURCE = () => ({
     {
         "id": "main-1796074262348",
         "title": "Natlan",
-        "subchapters": []
+        "subchapters": [
+            {
+                "id": "sub-1796396190030",
+                "title": "Chapitre V - Acte 1 : Fleurs radieuses lors d'un périple sous le soleil brûlant",
+                "quests": []
+            }
+        ]
     },
     {
         "id": "main-1796074271335",
