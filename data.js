@@ -1154,6 +1154,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796396314280",
                 "title": "Chapitre V - Acte 4 : L'arc-en-ciel voué à brûler",
                 "quests": []
+            },
+            {
+                "id": "sub-1796396334794",
+                "title": "Chapitre V - Intermède : Les flammes unifiées",
+                "quests": []
             }
         ]
     },
