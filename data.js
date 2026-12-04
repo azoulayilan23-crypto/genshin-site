@@ -1057,6 +1057,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796394825298",
                 "title": "Chapitre III - Acte 1 : À travers la brume et les forêts",
                 "quests": []
+            },
+            {
+                "id": "sub-1796394873071",
+                "title": "Chapitre III - Acte 2 : L'aube accordant mille roses",
+                "quests": []
             }
         ]
     },
