@@ -1031,6 +1031,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796394684973",
                 "title": "Chapitre II - Acte 2 : Quiétude, la sublimation de l'ombre",
                 "quests": []
+            },
+            {
+                "id": "sub-1796394715870",
+                "title": "Chapitre II - Acte 3 : Omniprésence sur les mortels",
+                "quests": []
             }
         ]
     },
