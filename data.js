@@ -1067,6 +1067,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796394891139",
                 "title": "Chapitre III - acte 3 : Rêves, futilité et tromperie",
                 "quests": []
+            },
+            {
+                "id": "sub-1796394918705",
+                "title": "Chapitre III - Acte 4 : Le roi Deshret et les trois mages",
+                "quests": []
             }
         ]
     },
