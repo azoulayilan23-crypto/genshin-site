@@ -1021,6 +1021,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796394536736",
                 "title": "Chapitre II - Prologue : Vent d'automne et feuilles écarlates",
                 "quests": []
+            },
+            {
+                "id": "sub-1796394559215",
+                "title": "Chapitre II - Acte 1 : Divinité impitoyable et euthymie éternelle",
+                "quests": []
             }
         ]
     },
