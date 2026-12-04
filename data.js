@@ -1098,6 +1098,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796395238812",
                 "title": "Chapitre IV - Acte 1 : Prélude de blancheur et de noirceur",
                 "quests": []
+            },
+            {
+                "id": "sub-1796395259284",
+                "title": "Chapitre IV - Acte 2 : Alors que la bruine tombe sans raison",
+                "quests": []
             }
         ]
     },
