@@ -1190,6 +1190,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397243391",
                 "title": "Chant de l'astre de la nuit - Acte 2 : Élégie de la poussière et des lanternes",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397273654",
+                "title": "Chant de l'astre de la nuit - Acte 3 : Une nation qui n'existe pas",
+                "quests": []
             }
         ]
     },
