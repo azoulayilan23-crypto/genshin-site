@@ -1018,17 +1018,31 @@ function collectEffect(val) {
 const GITHUB_SETTINGS_KEY = 'genshin_github_sync';
 
 function loadGithubSettings() {
-    try { return JSON.parse(localStorage.getItem(GITHUB_SETTINGS_KEY)) || {}; } catch (e) { return {}; }
+    try {
+        const settings = JSON.parse(localStorage.getItem(GITHUB_SETTINGS_KEY)) || {};
+
+        // Supprime l'ancien token éventuellement enregistré dans le navigateur
+        if (settings.token) {
+            delete settings.token;
+            localStorage.setItem(GITHUB_SETTINGS_KEY, JSON.stringify(settings));
+        }
+
+        return settings;
+    } catch (e) {
+        return {};
+    }
 }
 
 function saveGithubSettings(settings) {
-    localStorage.setItem(GITHUB_SETTINGS_KEY, JSON.stringify(settings));
+    const safeSettings = { ...settings };
+    delete safeSettings.token;
+
+    localStorage.setItem(GITHUB_SETTINGS_KEY, JSON.stringify(safeSettings));
 }
 
 function githubReady(settings) {
-    return !!(settings && settings.enabled && settings.repo && settings.token);
+    return !!(settings && settings.enabled && isAdminMode());
 }
-
 function utf8ToBase64(text) {
     const bytes = new TextEncoder().encode(text);
     let binary = '';
@@ -1049,26 +1063,52 @@ function githubErrorMessage(status, json) {
 }
 
 async function githubFetch(settings, method, body, raw = false) {
-    const url = `https://api.github.com/repos/${settings.repo}/contents/${encodeURI(settings.path || 'data.js')}`
-        + (method === 'GET' ? `?ref=${encodeURIComponent(settings.branch || 'main')}` : '');
-    const headers = {
-        Authorization: `Bearer ${settings.token}`,
-        Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28'
-    };
-    if (body) headers['Content-Type'] = 'application/json';
-    let res;
-    try {
-        res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
-    } catch (e) {
-        throw new Error('connexion à GitHub impossible (vérifiez votre connexion Internet).');
+    const session = getAdminSession();
+
+    if (!session) {
+        throw new Error('Session administrateur absente ou expirée. Reconnectez-vous.');
     }
-    if (raw) return { ok: res.ok, status: res.status, text: res.ok ? await res.text() : '' };
+
+    const workerBody = {
+        method,
+        raw: !!raw
+    };
+
+    if (method === 'PUT' && body) {
+        workerBody.message = body.message;
+        workerBody.content = body.content;
+        workerBody.sha = body.sha;
+    }
+
+    let res;
+
+    try {
+        res = await fetch(`${WORKER_URL}/github`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${session}`
+            },
+            body: JSON.stringify(workerBody),
+            cache: 'no-store'
+        });
+    } catch (e) {
+        throw new Error('Connexion à Cloudflare impossible. Vérifiez votre connexion Internet.');
+    }
+
+    if (raw) {
+        const text = res.ok ? await res.text() : '';
+        return { ok: res.ok, status: res.status, text };
+    }
+
     let json = null;
-    try { json = await res.json(); } catch (e) {}
+
+    try {
+        json = await res.json();
+    } catch (e) {}
+
     return { ok: res.ok, status: res.status, json };
 }
-
 // Lit data.js tel qu'il est sur GitHub (et pas la copie éventuellement en cache du site)
 async function githubGetFile(settings) {
     const res = await githubFetch(settings, 'GET');
@@ -1650,8 +1690,7 @@ function adminGithubHtml() {
                 <div class="admin-field"><label>Dépôt (pseudo/nom-du-depot) :</label><input type="text" id="ghRepo" value="${escapeHtml(g.repo || '')}" placeholder="monpseudo/mon-site" autocomplete="off"></div>
                 <div class="admin-field"><label>Branche :</label><input type="text" id="ghBranch" value="${escapeHtml(g.branch || 'main')}" autocomplete="off"></div>
                 <div class="admin-field"><label>Fichier :</label><input type="text" id="ghPath" value="${escapeHtml(g.path || 'data.js')}" autocomplete="off"></div>
-                <div class="admin-field"><label>Jeton d'accès :</label><input type="password" id="ghToken" placeholder="${g.token ? '•••••••• (enregistré, laissez vide pour le garder)' : 'github_pat_…'}" autocomplete="new-password"></div>
-            </div>
+                <div class="admin-hint">🔒 Le jeton GitHub est désormais stocké exclusivement sur Cloudflare. Aucune saisie n'est nécessaire ici.</div>            </div>
             <label class="admin-check"><input type="checkbox" id="ghEnabled"${g.enabled ? ' checked' : ''}> Publier automatiquement sur GitHub à chaque ajout / réinitialisation</label>
             <div class="admin-actions">
                 <button type="button" id="ghSaveBtn" class="admin-btn primary">💾 Enregistrer</button>
@@ -1662,12 +1701,10 @@ function adminGithubHtml() {
 }
 
 function readGithubInputs() {
-    const saved = loadGithubSettings();
     return {
-        repo: document.getElementById('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/\/+$/, ''),
-        branch: document.getElementById('ghBranch').value.trim() || 'main',
-        path: document.getElementById('ghPath').value.trim().replace(/^\/+/, '') || 'data.js',
-        token: document.getElementById('ghToken').value.trim() || saved.token || '',
+        repo: 'azoulayilan23-crypto/genshin-site',
+        branch: 'main',
+        path: 'data.js',
         enabled: document.getElementById('ghEnabled').checked
     };
 }
@@ -1675,28 +1712,48 @@ function readGithubInputs() {
 function setupGithubSection(grid) {
     document.getElementById('ghSaveBtn').addEventListener('click', () => {
         const settings = readGithubInputs();
-        if (settings.enabled && (!settings.repo || !settings.token)) {
-            showToast('❌ Pour activer la publication, renseignez le dépôt et le jeton.', true, 5000);
+
+        if (settings.enabled && !settings.repo) {
+            showToast('❌ Renseignez le dépôt GitHub avant d’activer la publication.', true, 5000);
             return;
         }
+
         saveGithubSettings(settings);
-        showToast(settings.enabled ? '✅ Réglages enregistrés : la publication automatique est activée.' : '✅ Réglages enregistrés (publication automatique désactivée).', false, 4000);
+
+        showToast(
+            settings.enabled
+                ? '✅ Réglages enregistrés : la publication automatique est activée.'
+                : '✅ Réglages enregistrés (publication automatique désactivée).',
+            false,
+            4000
+        );
+
         renderAdmin(grid);
     });
 
     document.getElementById('ghTestBtn').addEventListener('click', async () => {
         const settings = readGithubInputs();
-        if (!settings.repo || !settings.token) {
-            showToast('❌ Renseignez le dépôt et le jeton avant de tester.', true, 4000);
+
+        if (!settings.repo) {
+            showToast('❌ Renseignez le dépôt GitHub avant de tester.', true, 4000);
             return;
         }
+
         showToast('⏳ Test de la connexion…', false, 2500);
+
         try {
             const remote = await githubGetFile(settings);
             const source = extractSource(remote.text);
+
             if (!source) throw new Error(GITHUB_FORMAT_ERROR);
+
             const markers = countMarkers(source);
-            showToast(`✅ Connexion OK : « ${settings.path} » trouvé sur ${settings.repo} (${settings.branch}), ${markers} marqueur(s) « //Pour Claude ». Pensez à cliquer sur « Enregistrer ».`, false, 9000);
+
+            showToast(
+                `✅ Connexion OK : « ${settings.path} » trouvé sur ${settings.repo} (${settings.branch}), ${markers} marqueur(s) « //Pour Claude ».`,
+                false,
+                9000
+            );
         } catch (e) {
             showToast('❌ Échec : ' + e.message, true, 10000);
         }
@@ -1704,7 +1761,7 @@ function setupGithubSection(grid) {
 
     document.getElementById('ghForgetBtn').addEventListener('click', () => {
         localStorage.removeItem(GITHUB_SETTINGS_KEY);
-        showToast('🗑️ Réglages GitHub (et jeton) effacés de ce navigateur.', false, 4000);
+        showToast('🗑️ Réglages GitHub effacés de ce navigateur.', false, 4000);
         renderAdmin(grid);
     });
 
@@ -1713,7 +1770,6 @@ function setupGithubSection(grid) {
         location.reload();
     });
 }
-
 // ---------- Modification d'un élément existant ----------
 // Ce que vous tapez avec Entrée devient <br> ; les « \n » d'origine (affichés tels quels dans la zone) redeviennent des retours internes
 function editTextToStored(value) {
