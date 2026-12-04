@@ -1180,6 +1180,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397197938",
                 "title": "Chant de l'astre de la nuit - Prélude : Le voyage de retour",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397218754",
+                "title": "Chant de l'astre de la nuit - Acte 1 : Ballet parmi marées enneigées et bosquets givrés",
+                "quests": []
             }
         ]
     },
