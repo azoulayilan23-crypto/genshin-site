@@ -2846,13 +2846,141 @@ function renderArchonQuests(grid) {
     if(importFile) importFile.addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(!Array.isArray(parsed))throw new Error('format');if(!confirm('Remplacer toutes les quêtes actuelles par le contenu de ce fichier ?'))return;archonChapters=parsed;if(archonChapters[0]&&!archonChapters[0].subchapters){const old=archonChapters;archonChapters=[];old.forEach(sub=>{const title=sub.id==='chapter-introduction'?'Introduction':(sub.region||'Autres chapitres');let main=archonChapters.find(x=>x.title===title);if(!main){main={id:'main-'+Date.now()+'-'+archonChapters.length,title,subchapters:[]};archonChapters.push(main);}if(title==='Introduction'&&sub.comments)main.comments=sub.comments;delete sub.region;delete sub.comments;main.subchapters.push(sub);});}archonEditTarget=null;await saveArchonChapters();renderArchonQuests(grid);}catch(err){showToast('❌ Fichier JSON invalide ou incompatible.',true,5000);}});
     grid.querySelectorAll('[data-sub-add]').forEach(b=>b.addEventListener('click',()=>{const mi=+b.dataset.subAdd;collapsedArchonMainChapters.delete(String(archonChapters[mi].id || `main-${mi}`));const si=archonChapters[mi].subchapters.length;archonChapters[mi].subchapters.push({id:'sub-'+Date.now(),title:'Nouveau sous-chapitre',quests:[]});archonEditTarget={type:'sub',mi,si};renderArchonQuests(grid);}));
     grid.querySelectorAll('[data-main-edit]').forEach(b=>b.addEventListener('click',()=>{const mi=+b.dataset.mainEdit;collapsedArchonMainChapters.delete(String(archonChapters[mi].id || `main-${mi}`));archonEditTarget={type:'main',mi};renderArchonQuests(grid);}));
-    grid.querySelectorAll('[data-main-delete]').forEach(b=>b.addEventListener('click',async()=>{const mi=+b.dataset.mainDelete;if(confirm('Supprimer ce chapitre principal et tous ses sous-chapitres et quêtes ?')){archonChapters.splice(mi,1);archonEditTarget=null;await saveArchonChapters();renderArchonQuests(grid);}}));
+    
+function askDeleteConfirmation(message) {
+    return new Promise(resolve => {
+        let finished = false;
+
+        const finish = result => {
+            if (finished) return;
+            finished = true;
+            document.removeEventListener('keydown', onKeyDown);
+            overlay.remove();
+            resolve(result);
+        };
+
+        // Ajout du style une seule fois
+        if (!document.getElementById('archon-delete-style')) {
+            const style = document.createElement('style');
+            style.id = 'archon-delete-style';
+            style.textContent = `
+                .archon-delete-overlay {
+                    position: fixed;
+                    inset: 0;
+                    z-index: 99999;
+                    display: grid;
+                    place-items: center;
+                    padding: 20px;
+                    background: rgba(0, 0, 0, 0.75);
+                }
+
+                .archon-delete-dialog {
+                    width: min(420px, 100%);
+                    padding: 25px;
+                    border: 1px solid rgba(255,255,255,.15);
+                    border-radius: 14px;
+                    background: #252525;
+                    color: white;
+                    box-shadow: 0 15px 50px rgba(0,0,0,.5);
+                    text-align: center;
+                }
+
+                .archon-delete-dialog h3 {
+                    margin: 0 0 15px;
+                }
+
+                .archon-delete-dialog p {
+                    margin: 0 0 25px;
+                    color: #ccc;
+                }
+
+                .archon-delete-actions {
+                    display: flex;
+                    justify-content: center;
+                    gap: 12px;
+                }
+
+                .archon-delete-actions button {
+                    padding: 10px 20px;
+                    border: 0;
+                    border-radius: 7px;
+                    cursor: pointer;
+                    font-weight: 600;
+                }
+
+                .archon-delete-cancel {
+                    background: #555;
+                    color: white;
+                }
+
+                .archon-delete-confirm {
+                    background: #b83b3b;
+                    color: white;
+                }
+
+                .archon-delete-actions button:hover {
+                    filter: brightness(1.15);
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        // Création de la fenêtre
+        const overlay = document.createElement('div');
+        overlay.className = 'archon-delete-overlay';
+
+        const dialog = document.createElement('div');
+        dialog.className = 'archon-delete-dialog';
+        dialog.setAttribute('role', 'alertdialog');
+        dialog.setAttribute('aria-modal', 'true');
+
+        const title = document.createElement('h3');
+        title.textContent = 'Confirmer la suppression';
+
+        const text = document.createElement('p');
+        text.textContent = message;
+
+        const actions = document.createElement('div');
+        actions.className = 'archon-delete-actions';
+
+        const cancel = document.createElement('button');
+        cancel.className = 'archon-delete-cancel';
+        cancel.textContent = 'Annuler';
+
+        const confirm = document.createElement('button');
+        confirm.className = 'archon-delete-confirm';
+        confirm.textContent = 'Supprimer';
+
+        cancel.addEventListener('click', () => finish(false));
+        confirm.addEventListener('click', () => finish(true));
+
+        overlay.addEventListener('click', e => {
+            if (e.target === overlay) finish(false);
+        });
+
+        function onKeyDown(e) {
+            if (e.key === 'Escape') finish(false);
+        }
+
+        document.addEventListener('keydown', onKeyDown);
+
+        actions.append(cancel, confirm);
+        dialog.append(title, text, actions);
+        overlay.appendChild(dialog);
+        document.body.appendChild(overlay);
+
+        cancel.focus();
+    });
+}
+
+    
+    grid.querySelectorAll('[data-main-delete]').forEach(b => {b.addEventListener('click', async () => {const mi = +b.dataset.mainDelete;if (await askDeleteConfirmation('Supprimer ce chapitre principal et tous ses sous-chapitres et quêtes ?')) {archonChapters.splice(mi, 1);archonEditTarget = null;await saveArchonChapters();renderArchonQuests(grid);}});});
     grid.querySelectorAll('[data-sub-edit]').forEach(b=>b.addEventListener('click',()=>{const [mi,si]=b.dataset.subEdit.split(':').map(Number);archonEditTarget={type:'sub',mi,si};renderArchonQuests(grid);}));
     grid.querySelectorAll('[data-sub-delete]').forEach(b=>b.addEventListener('click',async()=>{const [mi,si]=b.dataset.subDelete.split(':').map(Number);if(confirm('Supprimer ce sous-chapitre et toutes ses quêtes ?')){archonChapters[mi].subchapters.splice(si,1);archonEditTarget=null;await saveArchonChapters();renderArchonQuests(grid);}}));
     grid.querySelectorAll('[data-quest-add]').forEach(b=>b.addEventListener('click',()=>{const [mi,si]=b.dataset.questAdd.split(':').map(Number);const qs=archonChapters[mi].subchapters[si].quests;qs.push({id:'quest-'+Date.now(),title:'Nouvelle quête',description:'',content:''});archonEditTarget={type:'quest',mi,si,qi:qs.length-1};renderArchonQuests(grid);}));
     grid.querySelectorAll('[data-quest-open]').forEach(b=>b.addEventListener('click',()=>{const [mi,si,qi]=b.dataset.questOpen.split(':').map(Number);const q=archonChapters[mi].subchapters[si].quests[qi];const modal=document.getElementById('detailsModal'),body=document.getElementById('modalBody');body.innerHTML=`<div class="archon-modal"><p class="archon-kicker">${escapeHtml(archonChapters[mi].title)} · ${escapeHtml(archonChapters[mi].subchapters[si].title)}</p><h2>${escapeHtml(q.title)}</h2>${q.description?`<p>${escapeHtml(q.description)}</p>`:''}<div class="archon-content">${renderArchonContent(q.content||'')}</div>${q.dialogueTree?renderArchonDialogueTree(q.dialogueTree):''}</div>`;modal.querySelectorAll('[data-text-choice-group]').forEach(group=>{const data=group.querySelector('.archon-text-choice-data');let variants=[];try{variants=JSON.parse(data.textContent||'[]');}catch(e){}group.querySelectorAll('[data-text-choice]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.textChoice),result=group.querySelector('.archon-text-choice-result');result.hidden=false;const seen=new Set();result.innerHTML=variants.map(line=>{const raw=String(line[Math.min(index,line.length-1)]||'').replace(/[\u00a0\u202f]/g,' ').trim();const original=String(line[0]||'').replace(/[\u00a0\u202f]/g,' ').trim();    const parsed=raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);const originalParsed=original.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);const speaker=parsed?parsed[1].trim():(originalParsed?originalParsed[1].trim():'');const dialogue=parsed?parsed[2].trim():raw;const key=(speaker+'|'+dialogue).replace(/\s+/g,' ').toLocaleLowerCase('fr');if(!dialogue||seen.has(key))return '';seen.add(key);return `<p class="archon-text-choice-result-line">${speaker?`<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> `:''}${escapeHtml(dialogue)}</p>`;}).join('');group.querySelector('.archon-text-choice-prompt').textContent='Votre réponse :';group.querySelector('.archon-dialogue-choices').hidden=true;}));});modal.querySelectorAll('.archon-interactive-dialogue').forEach(box=>{let currentNode=q.dialogueTree;box.addEventListener('click',ev=>{const btn=ev.target.closest('[data-dialogue-choice]');if(!btn)return;const next=currentNode.choices?.[Number(btn.dataset.dialogueChoice)]?.next;if(!next)return;currentNode=next;box.innerHTML=renderArchonDialogueNode(currentNode);});});modal.classList.add('open');}));
     grid.querySelectorAll('[data-quest-edit]').forEach(b=>b.addEventListener('click',()=>{const [mi,si,qi]=b.dataset.questEdit.split(':').map(Number);archonEditTarget={type:'quest',mi,si,qi};renderArchonQuests(grid);}));
-    grid.querySelectorAll('[data-quest-delete]').forEach(b=>b.addEventListener('click',async()=>{const [mi,si,qi]=b.dataset.questDelete.split(':').map(Number);if(confirm('Supprimer cette quête ?')){archonChapters[mi].subchapters[si].quests.splice(qi,1);await saveArchonChapters();renderArchonQuests(grid);}}));
+    grid.querySelectorAll('[data-quest-delete]').forEach(b => {b.addEventListener('click', async () => {const [mi, si, qi] = b.dataset.questDelete.split(':').map(Number);if (await askDeleteConfirmation('Supprimer cette quête ?')) {archonChapters[mi].subchapters[si].quests.splice(qi, 1);await saveArchonChapters();renderArchonQuests(grid);}});});
     if(editing&&grid.querySelector('#archonEditSave')){grid.querySelector('#archonEditCancel').addEventListener('click',()=>{archonEditTarget=null;renderArchonQuests(grid);});grid.querySelector('#archonEditSave').addEventListener('click',async()=>{const t=archonEditTarget;const item=t.type==='main'?archonChapters[t.mi]:t.type==='sub'?archonChapters[t.mi].subchapters[t.si]:archonChapters[t.mi].subchapters[t.si].quests[t.qi];item.title=grid.querySelector('#archonEditTitle').value.trim()||'Sans titre';if(t.type==='quest'){item.description=grid.querySelector('#archonEditDescription').value;item.content=grid.querySelector('#archonEditContent').value;}if(t.type==='main'&&item.title==='Introduction')item.comments=parseArchonCommentsFromEditor(grid.querySelector('#archonEditComments')?.value||'');else if(t.type==='main')delete item.comments;archonEditTarget=null;await saveArchonChapters();renderArchonQuests(grid);});}
 }
 
