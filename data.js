@@ -1159,6 +1159,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796396334794",
                 "title": "Chapitre V - Intermède : Les flammes unifiées",
                 "quests": []
+            },
+            {
+                "id": "sub-1796397131966",
+                "title": "Chapitre V - Acte 5 : Ode à la résurrection incandescente",
+                "quests": []
             }
         ]
     },
