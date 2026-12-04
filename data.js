@@ -1016,7 +1016,13 @@ const LOCAL_GENSHIN_SOURCE = () => ({
     {
         "id": "main-1796074226825",
         "title": "Inazuma",
-        "subchapters": []
+        "subchapters": [
+            {
+                "id": "sub-1796394536736",
+                "title": "Chapitre II - Prologue : Vent d'automne et feuilles écarlates",
+                "quests": []
+            }
+        ]
     },
     {
         "id": "main-1796074241131",
