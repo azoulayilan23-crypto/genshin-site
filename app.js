@@ -245,29 +245,129 @@ function isAdminMode() {
     } catch (e) {}
 })();
 
+
 async function loginAdmin() {
-    const password = prompt('Mot de passe administrateur :');
-    if (password === null) return;
+    const SITE_KEY = '0x4AAAAAAGhTgPt_oT1MTSLA';
 
-    try {
-        const response = await fetch(`${WORKER_URL}/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password })
-        });
-
-        const data = await response.json();
-
-        if (!response.ok || !data.token) {
-            alert(data.error || 'Mot de passe incorrect.');
-            return;
-        }
-
-        sessionStorage.setItem(ADMIN_SESSION_KEY, data.token);
-        location.reload();
-    } catch (e) {
-        alert('Impossible de contacter le serveur de connexion.');
+    if (!window.turnstile) {
+        alert('Le contrôle de sécurité Turnstile n’est pas encore chargé. Réessaie dans quelques secondes.');
+        return;
     }
+
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0,0,0,0.75);
+        padding: 20px;
+    `;
+
+    modal.innerHTML = `
+        <div style="
+            background: #222;
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+        ">
+            <h2>Connexion administrateur</h2>
+            <input
+                id="adminLoginPassword"
+                type="password"
+                placeholder="Mot de passe"
+                autocomplete="current-password"
+                style="
+                    box-sizing: border-box;
+                    width: 100%;
+                    padding: 12px;
+                    margin: 15px 0;
+                "
+            >
+            <div id="adminTurnstile" style="margin: 15px 0;"></div>
+            <p id="adminLoginError" style="color: #ff7777;"></p>
+            <button id="adminLoginSubmit" disabled>Se connecter</button>
+            <button id="adminLoginCancel" type="button">Annuler</button>
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const passwordInput = modal.querySelector('#adminLoginPassword');
+    const submitButton = modal.querySelector('#adminLoginSubmit');
+    const cancelButton = modal.querySelector('#adminLoginCancel');
+    const errorMessage = modal.querySelector('#adminLoginError');
+
+    let turnstileToken = '';
+    let widgetId = null;
+
+    cancelButton.addEventListener('click', () => {
+        if (widgetId !== null) window.turnstile.remove(widgetId);
+        modal.remove();
+    });
+
+    widgetId = window.turnstile.render('#adminTurnstile', {
+        sitekey: SITE_KEY,
+        callback: (token) => {
+            turnstileToken = token;
+            submitButton.disabled = false;
+        },
+        'expired-callback': () => {
+            turnstileToken = '';
+            submitButton.disabled = true;
+        },
+        'error-callback': () => {
+            turnstileToken = '';
+            submitButton.disabled = true;
+            errorMessage.textContent = 'Erreur avec le contrôle de sécurité.';
+        }
+    });
+
+    submitButton.addEventListener('click', async () => {
+        const password = passwordInput.value;
+
+        if (!password || !turnstileToken) return;
+
+        submitButton.disabled = true;
+        errorMessage.textContent = 'Connexion en cours…';
+
+        try {
+            const response = await fetch(`${WORKER_URL}/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    password,
+                    turnstileToken
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.token) {
+                errorMessage.textContent = data.error || 'Mot de passe incorrect.';
+                turnstileToken = '';
+                window.turnstile.reset(widgetId);
+                return;
+            }
+
+            sessionStorage.setItem(ADMIN_SESSION_KEY, data.token);
+            location.reload();
+
+        } catch (e) {
+            errorMessage.textContent = 'Impossible de contacter le serveur de connexion.';
+            turnstileToken = '';
+            window.turnstile.reset(widgetId);
+        } finally {
+            submitButton.disabled = !turnstileToken;
+        }
+    });
+
+    passwordInput.focus();
 }
 
 // Le bouton reste caché sauf après utilisation de ?admin=1
