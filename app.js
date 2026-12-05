@@ -307,6 +307,65 @@ function escapeHtml(text) {
     return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// Nettoie le HTML tout en conservant les mises en forme autorisées
+function sanitizeHtml(html) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(String(html), 'text/html');
+
+    const allowedTags = ['B', 'STRONG', 'I', 'EM', 'U', 'S', 'BR', 'SPAN'];
+
+    function clean(node) {
+        let result = '';
+
+        node.childNodes.forEach(child => {
+            if (child.nodeType === Node.TEXT_NODE) {
+                result += escapeHtml(child.textContent);
+                return;
+            }
+
+            if (child.nodeType !== Node.ELEMENT_NODE) return;
+
+            const tag = child.tagName;
+
+            // Supprime complètement les scripts et les styles
+            if (['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'SVG'].includes(tag)) return;
+
+            const content = clean(child);
+
+            // Les autres balises sont conservées uniquement comme texte
+            if (!allowedTags.includes(tag)) {
+                result += content;
+                return;
+            }
+
+            if (tag === 'BR') {
+                result += '<br>';
+                return;
+            }
+
+            let attributes = '';
+
+            if (tag === 'SPAN') {
+                if (child.classList.contains('kw')) {
+                    attributes += ' class="kw"';
+                }
+
+                const color = child.style.color;
+                if (/^#[0-9a-f]{3,8}$/i.test(color)) {
+                    attributes += ` style="color:${color}"`;
+                }
+            }
+
+            const name = tag.toLowerCase();
+            result += `<${name}${attributes}>${content}</${name}>`;
+        });
+
+        return result;
+    }
+
+    return clean(doc.body);
+}
+
 // Boîte de choix : on coche les éléments, puis on les efface ou on les garde définitivement
 function showResetDialog(entries, noteHtml, onChoose) {
     const stateLabel = e => e.edit ? (e.published ? 'modification déjà publiée' : 'modification en attente') + (e.kept ? ', gardée définitivement' : '') : e.state === 'pending' ? (e.kept ? 'en attente, gardé définitivement' : 'en attente, pas encore publié') : 'déjà enregistré dans data.js';
@@ -326,7 +385,7 @@ function showResetDialog(entries, noteHtml, onChoose) {
             <input type="checkbox" data-idx="${i}"><span>${e.edit ? '✏️ ' : ''}${escapeHtml(e.name)}</span>
             <small>${escapeHtml(ADMIN_CATEGORIES[e.category].switchLabel)} · ${stateLabel(e)}</small></label>`).join('')}</div>
         <p class="reset-note"><small>🗑️ <strong>Effacer</strong> : supprime l'ajout, ou annule la modification (l'élément reprend sa version d'origine).<br>
-        ✅ <strong>Garder définitivement</strong> : valide l'ajout (l'étiquette « ajouté via Admin » est retirée) ou la modification ; « Réinitialiser » ne la touchera plus.${noteHtml}</small></p>
+        ✅ <strong>Garder définitivement</strong> : valide l'ajout (l'étiquette « ajouté via Admin » est retirée) ou la modification ; « Réinitialiser » ne la touchera plus.${sanitizeHtml(noteHtml || '')}</small></p>
         <div class="confirm-actions reset-actions">
             <button type="button" class="admin-btn primary" data-act="erase" disabled>🗑️ Effacer les éléments cochés</button>
             <button type="button" class="admin-btn" data-act="keep" disabled>✅ Garder définitivement</button>
@@ -366,9 +425,9 @@ function showConfirmBox(messageHtml, confirmLabel, onConfirm) {
     const overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
     overlay.innerHTML = `<div class="confirm-box">
-        <p>${messageHtml}</p>
+        <p>${sanitizeHtml(messageHtml)}</p>
         <div class="confirm-actions">
-            <button type="button" class="admin-btn primary" data-act="ok">${confirmLabel}</button>
+            <button type="button" class="admin-btn primary" data-act="ok">${escapeHtml(confirmLabel)}</button>
             <button type="button" class="admin-btn" data-act="cancel">Annuler</button>
         </div></div>`;
     overlay.addEventListener('click', (e) => {
@@ -427,7 +486,7 @@ function scanAdminLines(text) {
         if (!category || !ADMIN_TAG_RE.test(line)) return;
         let item = null;
         const m = line.match(/^(\s*)(\{.*\})(\s*,?)((?:\s*\/\/.*)?)\s*$/);
-        if (m) { try { item = new Function('return (' + m[2] + ');')(); } catch (e) {} }
+        if (m) { try { item = JSON5.parse(m[2]); } catch (e) {} }
         const name = item && item.name ? String(item.name) : '(sans nom)';
         found.push({ index, category, name, display: item ? displayName(category, item) : name, key: item ? itemKey(category, item) : name.trim().toLowerCase() });
     });
@@ -454,14 +513,28 @@ function untagAdminItems(text, keys) {
     return lines.join(eol);
 }
 
+
 function wrapSourceAsFile(sourceText) {
     return `${DATA_JS_HEADER}const LOCAL_GENSHIN_SOURCE = ${sourceText};\nconst LOCAL_GENSHIN_DATA = LOCAL_GENSHIN_SOURCE();\n`;
 }
 
+// Lit les données au format JSON5 sans exécuter de JavaScript
+function parseSourceData(sourceText) {
+    const match = String(sourceText).match(/^\s*\(\s*\)\s*=>\s*\(\s*([\s\S]*)\s*\)\s*;?\s*$/);
+
+    if (!match) {
+        throw new Error('Format des données invalide.');
+    }
+
+    return JSON5.parse(match[1]);
+}
+
 // Remplace les données en mémoire par celles d'un texte source
 function applyBaseText(text) {
-    const data = new Function('return (' + text + ');')()();
-    Object.keys(data).forEach(category => { LOCAL_GENSHIN_DATA[category] = data[category]; });
+    const data = parseSourceData(text);
+    Object.keys(data).forEach(category => {
+        LOCAL_GENSHIN_DATA[category] = data[category];
+    });
 }
 
 function escapeRegExp(text) {
@@ -550,10 +623,10 @@ function findItemLine(lines, category, key) {
         const nameMatch = m[2].match(/^\{\s*name:\s*("(?:[^"\\]|\\.)*")/);
         if (!nameMatch) continue;
         let name;
-        try { name = new Function('return ' + nameMatch[1])(); } catch (e) { continue; }
+        try { name = JSON5.parse(nameMatch[1]); } catch (e) { continue; }
         if (String(name).trim().toLowerCase() !== wantedName) continue;
         let item;
-        try { item = new Function('return (' + m[2] + ');')(); } catch (e) { continue; }
+        try { item = JSON5.parse(m[2]); } catch (e) { continue; }
         if (itemKey(category, item) === key) return { index: i, indent: m[1], comment: m[4] || '', item };
     }
     return null;
@@ -603,7 +676,7 @@ function revertEditsInSource(text, reverts) {
 let baseDataCache = { text: null, data: null };
 function getBaseData() {
     if (baseDataCache.text !== sourceBaseText) {
-        baseDataCache = { text: sourceBaseText, data: new Function('return (' + sourceBaseText + ');')()() };
+        baseDataCache = { text: sourceBaseText, data: parseSourceData(sourceBaseText) };
     }
     return baseDataCache.data;
 }
@@ -626,7 +699,7 @@ function rebuildDataFromSource(force = false) {
     if (!HAS_SOURCE) return false;
     if (!force && !hasPendingChanges()) return true;
     try {
-        const data = new Function('return (' + buildSourceText() + ');')()();
+        const data = parseSourceData(buildSourceText());
         Object.keys(data).forEach(category => { LOCAL_GENSHIN_DATA[category] = data[category]; });
         return true;
     } catch (e) {
@@ -649,7 +722,7 @@ function convertLegacyDataJs(text) {
     const converted = `${DATA_JS_HEADER}const LOCAL_GENSHIN_SOURCE = () => ({${body}\n});\nconst LOCAL_GENSHIN_DATA = LOCAL_GENSHIN_SOURCE();\n`;
     try {
         const sourceOnly = converted.slice(converted.indexOf('const LOCAL_GENSHIN_SOURCE = ') + 'const LOCAL_GENSHIN_SOURCE = '.length, converted.lastIndexOf(';\nconst LOCAL_GENSHIN_DATA'));
-        const data = new Function('return (' + sourceOnly + ');')()();
+        const data = parseSourceData(sourceOnly);
         if (!data || !Array.isArray(data.characters)) return null;
     } catch (e) {
         return null;
@@ -1136,7 +1209,7 @@ const GITHUB_FORMAT_ERROR = 'le data.js sur GitHub n\'est pas au format à marqu
 // Applique au texte source distant les modifications puis les ajouts en attente qui n'y sont pas encore
 function applyPendingToSource(sourceText, stats) {
     const afterOps = applyFileOps(sourceText);
-    const known = new Function('return (' + afterOps + ');')()();
+    const known = parseSourceData(afterOps);
     let text = applyEditsToSource(afterOps, stats);
     Object.keys(customItems).forEach(category => {
         const keys = new Set((known[category] || []).map(item => itemKey(category, item)));
@@ -1586,17 +1659,23 @@ function refreshKeywordButtons(form) {
 // Aperçu rendu sous la zone de texte (uniquement si elle contient du HTML)
 function updateAdminPreview(ta) {
     let box = ta.nextElementSibling;
+
     if (!box || !box.classList.contains('admin-preview')) {
         box = document.createElement('div');
         box.className = 'admin-preview';
         ta.insertAdjacentElement('afterend', box);
     }
-    if (!/</.test(ta.value)) {
+
+    if (!ta.value.includes('<')) {
         box.style.display = 'none';
         return;
     }
+
     box.style.display = 'block';
-    box.innerHTML = '<span class="admin-preview-label">Aperçu</span>' + newlinesToBr(ta.value.replace(/\\n/g, ' '));
+
+    const content = ta.value.replaceAll('\\n', ' ');
+    box.innerHTML = '<span class="admin-preview-label">Aperçu</span>' +
+        sanitizeHtml(newlinesToBr(content));
 }
 
 function setupAdminToolbar(form) {
@@ -2083,7 +2162,7 @@ function renderAdmin(grid) {
                 const source = extractSource(remote.text);
                 if (!source) throw new Error(GITHUB_FORMAT_ERROR);
                 inFile = findAdminItems(applyFileOps(source));
-                const remoteData = new Function('return (' + source + ');')()();
+                const remoteData = parseSourceData(source);
                 Object.keys(remoteData).forEach(category => remoteData[category].forEach(item => { const id = category + '|' + itemKey(category, item); remoteKeys.add(id); remoteItems.set(id, item); }));
             } catch (e) {
                 showToast('❌ Lecture de GitHub impossible : ' + e.message, true, 10000);
@@ -2216,7 +2295,7 @@ function diffFields(a, b) {
 
 // Adopte le data.js en ligne (plus récent) et retire les changements qu'il contient déjà
 function adoptLiveSource(source) {
-    const data = new Function('return (' + source + ');')()();
+    const data = parseSourceData(source);
     refreshDuplicateNames(data);
     const taggedNow = new Set(scanAdminLines(source).found.map(f => f.category + '|' + f.key));
     ['untag', 'remove'].forEach(kind => {
@@ -2266,7 +2345,7 @@ async function checkLiveData() {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const source = extractSource(await res.text());
         if (!source) throw new Error('format de data.js non reconnu');
-        const live = new Function('return (' + source + ');')()();
+        const live = parseSourceData(source);
         const states = {};
         listPendingChanges().forEach(change => {
             const found = (live[change.category] || []).find(item => itemKey(change.category, item) === change.key);
@@ -2388,7 +2467,7 @@ function findEffectByName(item, name) {
 function effectItemHtml(effect, open) {
     return `<div class="effect-item${open ? ' open' : ''}" data-name="${escapeHtml(normalizeText(effect.nom))}">
             <button type="button" class="effect-head"><span>${escapeHtml(effect.nom)}</span><span class="effect-chevron">⌃</span></button>
-            <div class="effect-body">${effect.desc || '<em>Aucune description.</em>'}</div></div>`;
+            <div class="effect-body">${sanitizeHtml(effect.desc || '<em>Aucune description.</em>')}</div></div>`;
 }
 
 // Effets du personnage réellement cités (mots-clés jaunes) dans la page en cours (carte Aptitudes ou Constellation)
@@ -3120,7 +3199,7 @@ function renderArtifactSets(grid) {
         card.type = 'button';
         card.className = 'artifact-set-card';
         card.innerHTML = `
-            <img src="${cover.icon || ''}" alt="" loading="lazy">
+            <img src="${escapeHtml(cover.icon || '')}" alt="" loading="lazy">
             <span class="artifact-set-card-info">
                 <strong>${escapeHtml(group.name)}</strong>
                 <span><b class="artifact-rarity-five">★★★★★</b> ${five}/5 pièces <i>·</i> <b class="artifact-rarity-four">★★★★</b> ${four}/5 pièces</span>
@@ -3140,7 +3219,7 @@ function openArtifactSet(group) {
         const pieces = pieceTypes.map(type => {
             const item = group.pieces.find(piece => Number(piece.rarity) === rarity && normalizeArtifactSetName(piece.type) === normalizeArtifactSetName(type));
             return `<article class="artifact-piece-card ${item ? '' : 'is-missing'}">
-                ${item ? `<img src="${item.icon || ''}" alt="${escapeHtml(item.name)}" loading="lazy">` : '<div class="artifact-piece-placeholder">?</div>'}
+                ${item ? `<img src="${escapeHtml(item.icon || '')}" alt="${escapeHtml(item.name)}" loading="lazy">` : '<div class="artifact-piece-placeholder">?</div>'}
                 <div class="artifact-piece-info"><span class="artifact-piece-type">${escapeHtml(type)}</span>
                 ${item ? `<strong>${escapeHtml(item.name)}</strong><details><summary>Voir la description</summary><p>${escapeHtml(item.description || 'Aucune description disponible.')}</p></details>` : '<span class="artifact-piece-missing">Pièce non renseignée</span>'}</div>
             </article>`;
@@ -3255,12 +3334,12 @@ function render() {
             const elementValue = getCharacterElement(item);
             card.innerHTML = `
                 <div class="media-container">
-                    <img src="${item.icon}" class="item-thumb" alt="${item.name}">
-                    <span class="badge" style="background-color: var(--input-bg)">${elementValue || ''}</span>
+                    <img src="${escapeHtml(item.icon || '')}" class="item-thumb" alt="${escapeHtml(item.name || '')}">
+                    <span class="badge" style="background-color: var(--input-bg)">${escapeHtml(elementValue || '')}</span>
                 </div>
-                <h3 style="font-size:1.1rem; margin:10px 0 5px 0;">${item.name}</h3>
+                <h3 style="font-size:1.1rem; margin:10px 0 5px 0;">${escapeHtml(item.name || '')}</h3>
                 <div class="details">
-                    <p style="margin:0; color:#aaa; font-size:0.9rem;">${item.weapon || ''}</p>
+                    <p style="margin:0; color:#aaa; font-size:0.9rem;">${escapeHtml(item.weapon || '')}</p>
                     <p style="margin:5px 0 0 0; color: var(--rarity-5);">${item.rarity ? '★'.repeat(item.rarity) : ''}</p>
                 </div>
             `;
@@ -3276,10 +3355,10 @@ function render() {
 
             card.innerHTML = `
                 <div class="media-container">
-                    <img src="${item.icon}" class="item-thumb" alt="${item.name}">
-                    <span class="badge" style="background-color:#111">${item.type || ''}</span>
+                    <img src="${escapeHtml(item.icon || '')}" class="item-thumb" alt="${escapeHtml(item.name || '')}">
+                    <span class="badge" style="background-color:#111">${escapeHtml(item.type || '')}</span>
                 </div>
-                <h3 style="font-size:1.1rem; margin:10px 0 5px 0;">${item.name}</h3>
+                <h3 style="font-size:1.1rem; margin:10px 0 5px 0;">${escapeHtml(item.name || '')}</h3>
                 <div class="details">
                     <p style="margin:5px 0 0 0; color: var(--rarity-5);">${'★'.repeat(item.rarity || 3)}</p>
                 </div>
@@ -3301,17 +3380,17 @@ function render() {
             const elementValue = getCharacterElement(item);
             let cardHTML = `
                 <div class="media-container">
-                    <img src="${item.icon}" class="item-thumb" alt="${item.name}">
-                    <span class="badge" style="background-color: var(--input-bg)">${elementValue || ''}</span>
+                    <img src="${escapeHtml(item.icon || '')}" class="item-thumb" alt="${escapeHtml(item.name || '')}">
+                    <span class="badge" style="background-color: var(--input-bg)">${escapeHtml(elementValue || '')}</span>
                 </div>
-                <h3 style="font-size:1.2rem; margin:10px 0 5px 0; color: var(--primary-color);">${item.name}</h3>
+                <h3 style="font-size:1.2rem; margin:10px 0 5px 0; color: var(--primary-color);">${escapeHtml(item.name || '')}</h3>
             `;
             
             if (item.normale && item.normale !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">⚔️ Attaque Normale : ${item.normale}</div>
-                        <p class="talent-desc">${item.desc || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">⚔️ Attaque Normale : ${sanitizeHtml(item.normale)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.desc || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3319,9 +3398,9 @@ function render() {
             if (item.compétence && item.compétence !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">🌀 Compétence élémentaire (E) : ${item.compétence}</div>
-                        <p class="talent-desc">${item.compdesc || 'Aucune description disponible.'}</p>
-                        ${item.infocomp ? `<p class="talent-lore">${item.infocomp}</p>` : ''}
+                        <div class="talent-name">🌀 Compétence élémentaire (E) : ${sanitizeHtml(item.compétence)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.compdesc || 'Aucune description disponible.')}</p>
+                        ${item.infocomp ? `<p class="talent-lore">${sanitizeHtml(item.infocomp)}</p>` : ''}
                     </div>
                 `;
             }
@@ -3329,9 +3408,9 @@ function render() {
             if (item.ultime && item.ultime !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">💥 Déchaînement élémentaire (Q) : ${item.ultime}</div>
-                        <p class="talent-desc">${item.ultdesc || 'Aucune description disponible.'}</p>
-                        ${item.infoult ? `<p class="talent-lore">${item.infoult}</p>` : ''}
+                        <div class="talent-name">💥 Déchaînement élémentaire (Q) : ${sanitizeHtml(item.ultime)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.ultdesc || 'Aucune description disponible.')}</p>
+                        ${item.infoult ? `<p class="talent-lore">${sanitizeHtml(item.infoult)}</p>` : ''}
                     </div>
                 `;
             }
@@ -3339,8 +3418,8 @@ function render() {
             if (item.élévation1 && item.élévation1 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">💥 Aptitude d'élévation n°1 : ${item.élévation1}</div>
-                        <p class="talent-desc">${item.elevdesc1 || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">💥 Aptitude d'élévation n°1 : ${sanitizeHtml(item.élévation1)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.elevdesc1 || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3348,8 +3427,8 @@ function render() {
             if (item.élévation2 && item.élévation2 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">💥 Aptitude d'élévation n°2 : ${item.élévation2}</div>
-                        <p class="talent-desc">${item.elevdesc2 || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">💥 Aptitude d'élévation n°2 : ${sanitizeHtml(item.élévation2)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.elevdesc2 || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3357,8 +3436,8 @@ function render() {
             if (item.passive1 && item.passive1 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">💥 Aptitude passive n°1 : ${item.passive1}</div>
-                        <p class="talent-desc">${item.passdesc1 || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">💥 Aptitude passive n°1 : ${sanitizeHtml(item.passive1)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.passdesc1 || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3366,8 +3445,8 @@ function render() {
             if (item.passive2 && item.passive2 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">💥 Aptitude passive n°2 : ${item.passive2}</div>
-                        <p class="talent-desc">${item.passdesc2 || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">💥 Aptitude passive n°2 : ${sanitizeHtml(item.passive2)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.passdesc2 || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3375,8 +3454,8 @@ function render() {
             if (item.supplémentaire && item.supplémentaire !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">💥 Aptitude supplémentaire : ${item.supplémentaire}</div>
-                        <p class="talent-desc">${item.suppdesc || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">💥 Aptitude supplémentaire : ${sanitizeHtml(item.supplémentaire)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.suppdesc || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3398,17 +3477,17 @@ function render() {
             const elementValue = getCharacterElement(item);
             let cardHTML = `
                 <div class="media-container">
-                    <img src="${item.icon}" class="item-thumb" alt="${item.name}">
-                    <span class="badge" style="background-color: var(--input-bg)">${elementValue || ''}</span>
+                    <img src="${escapeHtml(item.icon || '')}" class="item-thumb" alt="${escapeHtml(item.name || '')}">
+                    <span class="badge" style="background-color: var(--input-bg)">${escapeHtml(elementValue || '')}</span>
                 </div>
-                <h3 style="font-size:1.2rem; margin:10px 0 5px 0; color: var(--primary-color);">${item.name}</h3>
+                <h3 style="font-size:1.2rem; margin:10px 0 5px 0; color: var(--primary-color);">${escapeHtml(item.name || '')}</h3>
             `;
             
             if (item.c1 && item.c1 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">🌟 Constellation Niv.1 : ${item.c1}</div>
-                        <p class="talent-desc">${item.c1desc || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">🌟 Constellation Niv.1 : ${sanitizeHtml(item.c1)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.c1desc || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3416,8 +3495,8 @@ function render() {
             if (item.c2 && item.c2 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">🌟 Constellation Niv.2 : ${item.c2}</div>
-                        <p class="talent-desc">${item.c2desc || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">🌟 Constellation Niv.2 : ${sanitizeHtml(item.c2)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.c2desc || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3425,8 +3504,8 @@ function render() {
             if (item.c3 && item.c3 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">🌟 Constellation Niv.3 : ${item.c3}</div>
-                        <p class="talent-desc">${item.c3desc || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">🌟 Constellation Niv.3 : ${sanitizeHtml(item.c3)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.c3desc || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3434,8 +3513,8 @@ function render() {
             if (item.c4 && item.c4 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">🌟 Constellation Niv.4 : ${item.c4}</div>
-                        <p class="talent-desc">${item.c4desc || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">🌟 Constellation Niv.4 : ${sanitizeHtml(item.c4)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.c4desc || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3443,8 +3522,8 @@ function render() {
             if (item.c5 && item.c5 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">🌟 Constellation Niv.5 : ${item.c5}</div>
-                        <p class="talent-desc">${item.c5desc || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">🌟 Constellation Niv.5 : ${sanitizeHtml(item.c5)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.c5desc || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3452,8 +3531,8 @@ function render() {
             if (item.c6 && item.c6 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
-                        <div class="talent-name">🌟 Constellation Niv.6 : ${item.c6}</div>
-                        <p class="talent-desc">${item.c6desc || 'Aucune description disponible.'}</p>
+                        <div class="talent-name">🌟 Constellation Niv.6 : ${sanitizeHtml(item.c6)}</div>
+                        <p class="talent-desc">${sanitizeHtml(item.c6desc || 'Aucune description disponible.')}</p>
                     </div>
                 `;
             }
@@ -3472,10 +3551,10 @@ function render() {
 
             card.innerHTML = `
                 <div class="media-container">
-                    <img src="${item.icon}" class="item-thumb" alt="${item.name}">
-                    <span class="badge" style="background-color:#111">${item.type || ''}</span>
+                    <img src="${escapeHtml(item.icon || '')}" class="item-thumb" alt="${escapeHtml(item.name || '')}">
+                    <span class="badge" style="background-color:#111">${escapeHtml(item.type || '')}</span>
                 </div>
-                <h3 style="font-size:1.1rem; margin:10px 0 5px 0;">${item.name}</h3>
+                <h3 style="font-size:1.1rem; margin:10px 0 5px 0;">${escapeHtml(item.name || '')}</h3>
                 <div class="details">
                     <p style="margin:5px 0 0 0; color: var(--rarity-5);">${'★'.repeat(item.rarity || 3)}</p>
                 </div>
@@ -3499,64 +3578,64 @@ function openDetails(item, type) {
         const elementValue = getCharacterElement(item);
         htmlContent = `
             <div class="modal-header">
-                <img src="${item.icon}" class="modal-img">
+                <img src="${escapeHtml(item.icon || '')}" class="modal-img">
                 <div class="modal-title">
-                    <h2>${item.name}</h2>
-                    <p>${'★'.repeat(item.rarity || 5)} | Élément : <strong>${elementValue || 'Inconnu'}</strong> | Arme : <strong>${item.weapon || 'Inconnue'}</strong> | Élévation : <strong>${item.elevation || 'N/A'}</strong></p>
-                    <p style="font-style: italic; color: #aaa;">"${item.description || ''}"</p>
+                    <h2>${escapeHtml(item.name || '')}</h2>
+                    <p>${'★'.repeat(item.rarity || 5)} | Élément : <strong>${escapeHtml(elementValue || 'Inconnu')}</strong> | Arme : <strong>${escapeHtml(item.weapon || 'Inconnue')}</strong> | Élévation : <strong>${escapeHtml(item.elevation || 'N/A')}</strong></p>
+                    <p style="font-style: italic; color: #aaa;">"${escapeHtml(item.description || '')}"</p>
                 </div>
             </div>
             <div class="section-title">📊 Fiche d'Identité</div>
             <div class="substat-grid">
-                <div><strong>Région :</strong> ${item.nation || 'Inconnue'}</div>
-                <div><strong>Affiliation :</strong> ${item.affiliation || 'Aucune'}</div>
-                <div><strong>Constellation :</strong> ${item.constellation || 'Inconnue'}</div>
-                <div><strong>Anniversaire :</strong> ${item.anniversaire || 'Inconnu'}</div>
+                <div><strong>Région :</strong> ${escapeHtml(item.nation || 'Inconnue')}</div>
+                <div><strong>Affiliation :</strong> ${escapeHtml(item.affiliation || 'Aucune')}</div>
+                <div><strong>Constellation :</strong> ${escapeHtml(item.constellation || 'Inconnue')}</div>
+                <div><strong>Anniversaire :</strong> ${escapeHtml(item.anniversaire || 'Inconnu')}</div>
             </div>
         `;
     } else if (type === 'weapons') {
         htmlContent = `
             <div class="modal-header">
-                <img src="${item.icon}" class="modal-img">
+                <img src="${escapeHtml(item.icon || '')}" class="modal-img">
                 <div class="modal-title">
-                    <h2>${item.name}</h2>
-                    <p>${'★'.repeat(item.rarity || 3)} | Catégorie : <strong>${item.type || 'Inconnue'}</strong> | Stat. principale : <strong>${item.main || 'N/A'}</strong> | Stat. secondaire : <strong>${item.sub || 'N/A'}</strong></p>
+                    <h2>${escapeHtml(item.name || '')}</h2>
+                    <p>${'★'.repeat(item.rarity || 3)} | Catégorie : <strong>${escapeHtml(item.type || 'Inconnue')}</strong> | Stat. principale : <strong>${escapeHtml(item.main || 'N/A')}</strong> | Stat. secondaire : <strong>${escapeHtml(item.sub || 'N/A')}</strong></p>
                 </div>
             </div>
             <div class="section-title">📊 Propriétés Légendaires</div>
             <div class="substat-grid">
-                <div><strong>Rareté :</strong> ${item.rarity || 3} Étoiles</div>
-                <div><strong>Disponibilité :</strong> ${item.obtention || 'Inconnue'}</div>
+                <div><strong>Rareté :</strong> ${escapeHtml(item.rarity || 3)} Étoiles</div>
+                <div><strong>Disponibilité :</strong> ${escapeHtml(item.obtention || 'Inconnue')}</div>
             </div>
             <div class="section-title">📊 Description</div>
             <div class="substat-grid">
                 <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px;" class="weapon-effect-box">
-                    <div class="talent-name">${item.names || 'Non renseigné'}</div>
-                    <p class="talent-desc">${item.effect || 'Aucune description disponible.'}</p>
-                    <p style="font-style: italic; color: #aaa;">"${item.description || ''}"</p>
+                    <div class="talent-name">${sanitizeHtml(item.names || 'Non renseigné')}</div>
+                    <p class="talent-desc">${sanitizeHtml(item.effect || 'Aucune description disponible.')}</p>
+                    <p style="font-style: italic; color: #aaa;">"${sanitizeHtml(item.description || '')}"</p>
                 </div>
             </div>
         `;
     } else {
         htmlContent = `
             <div class="modal-header">
-                <img src="${item.icon}" class="modal-img">
+                <img src="${escapeHtml(item.icon || '')}" class="modal-img">
                 <div class="modal-title">
-                    <h2>${item.name}</h2>
-                    <p>${'★'.repeat(item.rarity || 3)} | Catégorie : <strong>${item.type || 'Inconnue'}</strong></p>
+                    <h2>${escapeHtml(item.name || '')}</h2>
+                    <p>${'★'.repeat(item.rarity || 3)} | Catégorie : <strong>${escapeHtml(item.type || 'Inconnue')}</strong></p>
                 </div>
             </div>
             <div class="section-title">📊 Propriétés Légendaires</div>
             <div class="substat-grid">
-                <div><strong>Rareté :</strong> ${item.rarity || 3} Étoiles</div>
-                <div><strong>Disponibilité :</strong> ${item.obtention || 'Inconnue'}</div>
+                <div><strong>Rareté :</strong> ${escapeHtml(item.rarity || 3)} Étoiles</div>
+                <div><strong>Disponibilité :</strong> ${escapeHtml(item.obtention || 'Inconnue')}</div>
             </div>
             <div class="section-title">📊 Description</div>
             <div class="substat-grid">
                 <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 8px;" class="weapon-effect-box">
-                    <div class="talent-name">${item.set || 'Non renseigné'}</div>
-                    <p class="talent-desc">${item.effect || 'Aucune description disponible.'}</p>
-                    <p style="font-style: italic; color: #aaa;">"${item.description || ''}"</p>
+                    <div class="talent-name">${sanitizeHtml(item.set || 'Non renseigné')}</div>
+                    <p class="talent-desc">${sanitizeHtml(item.effect || 'Aucune description disponible.')}</p>
+                    <p style="font-style: italic; color: #aaa;">"${sanitizeHtml(item.description || '')}"</p>
                 </div>
             </div>
         `;
