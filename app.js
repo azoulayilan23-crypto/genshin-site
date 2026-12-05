@@ -3607,14 +3607,14 @@ function openArtifactSet(group) {
             return `<article class="artifact-piece-card ${item ? '' : 'is-missing'}">
                 ${item ? `<img src="${escapeHtml(item.icon || '')}" alt="${escapeHtml(item.name)}" loading="lazy">` : '<div class="artifact-piece-placeholder">?</div>'}
                 <div class="artifact-piece-info"><span class="artifact-piece-type">${escapeHtml(type)}</span>
-                ${item ? `<strong>${escapeHtml(item.name)}</strong><details><summary>Voir la description</summary><p>${escapeHtml(item.description || 'Aucune description disponible.')}</p></details>` : '<span class="artifact-piece-missing">Pièce non renseignée</span>'}</div>
+                ${item ? `<strong>${escapeHtml(item.name)}</strong><details><summary>Voir la description</summary><p>${sanitizeHtml(item.description || 'Aucune description disponible.')}</p></details>` : '<span class="artifact-piece-missing">Pièce non renseignée</span>'}</div>
             </article>`;
         }).join('');
         return `<section class="artifact-rarity-section"><h3 class="${className}">${label}</h3><div class="artifact-pieces-grid">${pieces}</div></section>`;
     };
     const representative = group.pieces.find(piece => piece.effect) || group.pieces[0];
     body.innerHTML = `<div class="artifact-set-detail"><p class="artifact-detail-kicker">SET D’ARTÉFACTS</p><h2>${escapeHtml(group.name)}</h2>
-        ${representative?.effect ? `<div class="artifact-set-effect"><h3>Bonus du set</h3><p>${escapeHtml(representative.effect)}</p></div>` : ''}
+        ${representative?.effect ? `<div class="artifact-set-effect"><h3>Bonus du set</h3><p>${sanitizeHtml(representative.effect)}</p></div>` : ''}
         ${rarityMarkup(5, '★★★★★ 5 étoiles', 'artifact-rarity-five')}
         ${rarityMarkup(4, '★★★★ 4 étoiles', 'artifact-rarity-four')}
     </div>`;
