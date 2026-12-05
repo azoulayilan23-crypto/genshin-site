@@ -1286,7 +1286,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                         "id": "quest-1796485401695",
                         "title": "Test JSONS",
                         "description": "ceci est une quête de test",
-                        "content": "bla bla bla\nNarration : TEST\nRemembrance : TEST\n\nTest : TESTtEsT / bonjour / coucou : salut\nohio : oui c'est moi"
+                        "content": "bla bla bla\nNarration : TEST\nRemembrance : TEST\n\nTest : TESTtEsT / bonjour / coucou : salut\nohio : oui c'est moi / comment ça va ? / salut\nohiv2 : c'est encore moi"
                     }
                 ]
             }
