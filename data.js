@@ -1273,11 +1273,6 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "quests": []
             }
         ]
-    },
-    {
-        "id": "main-1796485378508",
-        "title": "Test - Test",
-        "subchapters": []
     }
 ]
 });
