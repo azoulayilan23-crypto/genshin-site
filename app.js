@@ -1766,9 +1766,9 @@ function adminGithubHtml() {
             <p class="admin-hint">Quand c'est activé, chaque ajout (ou réinitialisation) met à jour data.js directement dans votre dépôt, sans téléchargement ni envoi manuel. Le site GitHub Pages se met à jour 1 à 2 minutes plus tard.<br>
             <strong>Jeton :</strong> GitHub → Settings → Developer settings → Personal access tokens → <em>Fine-grained tokens</em> → « Generate new token » : accès limité à <em>ce seul dépôt</em>, permission <em>Contents : Read and write</em>, avec une date d'expiration. Il reste uniquement dans ce navigateur (jamais dans le code ni sur GitHub).</p>
             <div class="admin-grid">
-                <div class="admin-field"><label>Dépôt (pseudo/nom-du-depot) :</label><input type="text" id="ghRepo" value="${escapeHtml(g.repo || '')}" placeholder="monpseudo/mon-site" autocomplete="off"></div>
-                <div class="admin-field"><label>Branche :</label><input type="text" id="ghBranch" value="${escapeHtml(g.branch || 'main')}" autocomplete="off"></div>
-                <div class="admin-field"><label>Fichier :</label><input type="text" id="ghPath" value="${escapeHtml(g.path || 'data.js')}" autocomplete="off"></div>
+                <div class="admin-field"><label>Dépôt (pseudo/nom-du-depot) :</label><input type="text" id="ghRepo" value="${escapeHtml(g.repo || '')}" placeholder="monpseudo/mon-site" autocomplete="off" readonly>
+                <div class="admin-field"><label>Branche :</label><input type="text" id="ghBranch" value="${escapeHtml(g.branch || 'main')}" autocomplete="off" readonly>
+                <div class="admin-field"><label>Fichier :</label><input type="text" id="ghPath" value="${escapeHtml(g.path || 'data.js')}" autocomplete="off" readonly></div>
                 <div class="admin-hint">🔒 Le jeton GitHub est désormais stocké exclusivement sur Cloudflare. Aucune saisie n'est nécessaire ici.</div>            </div>
             <label class="admin-check"><input type="checkbox" id="ghEnabled"${g.enabled ? ' checked' : ''}> Publier automatiquement sur GitHub à chaque ajout / réinitialisation</label>
             <div class="admin-actions">
@@ -2350,7 +2350,7 @@ async function checkLiveData() {
         listPendingChanges().forEach(change => {
             const found = (live[change.category] || []).find(item => itemKey(change.category, item) === change.key);
             if (!found) states[change.sig] = { state: 'missing' };
-            else if (change.kind === 'add' || sameItem(found, change.item)) states[change.sig] = { state: 'live' };
+            else if (sameItem(found, change.item)) states[change.sig] = { state: 'live' };
             else states[change.sig] = { state: 'different', fields: diffFields(found, change.item) };
         });
         liveCheck.states = states;
@@ -2796,16 +2796,6 @@ async function saveArchonChapters() {
         LOCAL_GENSHIN_DATA.archonQuests = JSON.parse(
             JSON.stringify(archonChapters)
         );
-
-        // Sauvegarde de secours dans le navigateur
-        try {
-            localStorage.setItem(
-                ARCHON_STORAGE_KEY,
-                JSON.stringify(archonChapters)
-            );
-        } catch (e) {
-            console.warn('Sauvegarde locale impossible', e);
-        }
 
         // Publication automatique sur GitHub
         if (githubReady(loadGithubSettings())) {
