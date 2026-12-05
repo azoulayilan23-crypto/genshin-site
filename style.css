@@ -599,3 +599,41 @@ h1 { color: var(--primary-color); margin-bottom: 5px; }
     .artifact-pieces-grid { grid-template-columns: 1fr; }
     .artifact-set-card-info > span { white-space: normal; }
 }
+
+/* --- Navigation adaptée aux mobiles --- */
+@media (max-width: 600px) {
+    .sidebar {
+        position: relative;
+        top: auto;
+        left: auto;
+        width: 100%;
+        gap: 12px;
+        margin-bottom: 15px;
+    }
+
+    .sidebar header {
+        margin-bottom: 5px;
+    }
+
+    .tabs-container {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 8px;
+        padding-bottom: 8px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-btn {
+        flex: 0 0 auto;
+        padding: 10px 15px;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding: 5px;
+    }
+}
+
