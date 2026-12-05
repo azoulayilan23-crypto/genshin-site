@@ -1314,6 +1314,7 @@ async function githubFetch(settings, method, body, raw = false) {
 async function githubGetFile(settings) {
     const res = await githubFetch(settings, 'GET');
     if (!res.ok) throw new Error(githubErrorMessage(res.status, res.json));
+    const info = res.json || {};
     if (
         typeof info.sha !== 'string' ||
         !/^[a-f0-9]{40}$/i.test(info.sha)
