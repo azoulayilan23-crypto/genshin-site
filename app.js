@@ -105,7 +105,7 @@ function saveCustomPublished() {
 function changeSignature(kind, category, item) {
     const json = JSON.stringify(Object.keys(item).sort().map(k => [k, item[k]]));
     let hash = 5381;
-    for (let i = 0; i < json.length; i++) hash = ((hash << 5) + hash + json.charCodeAt(i)) | 0;
+    for (let i = 0;i < json.length;i++) hash = ((hash << 5) + hash + json.charCodeAt(i)) | 0;
     return `${kind}|${category}|${itemKey(category, item)}|${hash}`;
 }
 
@@ -399,9 +399,9 @@ async function loginAdmin() {
 let currentTab = 'characters';
 let currentElementFilter = 'all';
 let currentWeaponTypeFilter = 'all';
-let currentRarityFilter = 'all'; 
+let currentRarityFilter = 'all';
 let currentArtifactFilter = 'all';
-let alphaDirection = 'asc'; 
+let alphaDirection = 'asc';
 
 function escapeHtml(text) {
     return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -660,12 +660,12 @@ function locateInsertion(lines, category, item) {
     const start = lines.findIndex(l => new RegExp(`^\\s*${category}\\s*:\\s*\\[`).test(l));
     if (start === -1) return null;
     let end = -1;
-    for (let i = start + 1; i < lines.length; i++) {
+    for (let i = start + 1;i < lines.length;i++) {
         if (/^\s*\]\s*,?\s*$/.test(lines[i])) { end = i; break; }
     }
     if (end === -1) return null;
 
-    for (let i = start + 1; i < end; i++) {
+    for (let i = start + 1;i < end;i++) {
         const m = lines[i].match(/^(\s*)\/\/\s*Pour Claude\b(.*)$/i);
         if (m && markerAccepts(m[2], category, item)) return { index: i, indent: m[1], marker: lines[i].trim(), fixCommaAt: -1 };
     }
@@ -682,7 +682,7 @@ function ensureEffectsArray(text) {
     const lines = text.split(/\r?\n/);
     if (lines.some(l => /^\s*effects\s*:\s*\[/.test(l))) return text;
     let close = -1;
-    for (let i = lines.length - 1; i >= 0; i--) { if (/^\s*\}\)\s*;?\s*$/.test(lines[i])) { close = i; break; } }
+    for (let i = lines.length - 1;i >= 0;i--) { if (/^\s*\}\)\s*;?\s*$/.test(lines[i])) { close = i; break; } }
     if (close < 0) return text;
     let prev = close - 1;
     while (prev >= 0 && (lines[prev].trim() === '' || /^\s*\/\//.test(lines[prev]))) prev--;
@@ -718,7 +718,7 @@ function findItemLine(lines, category, key) {
     const start = lines.findIndex(l => new RegExp(`^\\s*${category}\\s*:\\s*\\[`).test(l));
     if (start === -1) return null;
     const wantedName = key.split('|')[0];
-    for (let i = start + 1; i < lines.length; i++) {
+    for (let i = start + 1;i < lines.length;i++) {
         const line = lines[i];
         if (/^\s*\]\s*,?\s*$/.test(line)) break;
         const m = line.match(/^(\s*)(\{.*\})(\s*,?)((?:\s*\/\/.*)?)\s*$/);
@@ -926,9 +926,9 @@ function adminBlock(nameKey, descKey, label, namePlaceholder) {
 // --- ADMIN : personnages, armes, artéfacts ---
 const ADMIN_CATEGORIES = {
     characters: { icon: '👤', switchLabel: 'Personnage', nameLabel: 'Nom du personnage * :', saveLabel: 'Enregistrer le personnage', the: 'Le personnage' },
-    weapons:    { icon: '⚔️', switchLabel: 'Arme',       nameLabel: 'Nom de l\'arme * :',      saveLabel: 'Enregistrer l\'arme',       the: 'L\'arme' },
-    artifacts:  { icon: '🧰', switchLabel: 'Artéfact',   nameLabel: 'Nom de l\'artéfact * :',  saveLabel: 'Enregistrer l\'artéfact',   the: 'L\'artéfact' },
-    effects:    { icon: '🔖', switchLabel: 'Effet global', nameLabel: 'Nom de l\'effet * :',   saveLabel: 'Enregistrer l\'effet global', the: 'L\'effet global' }
+    weapons: { icon: '⚔️', switchLabel: 'Arme', nameLabel: 'Nom de l\'arme * :', saveLabel: 'Enregistrer l\'arme', the: 'L\'arme' },
+    artifacts: { icon: '🧰', switchLabel: 'Artéfact', nameLabel: 'Nom de l\'artéfact * :', saveLabel: 'Enregistrer l\'artéfact', the: 'L\'artéfact' },
+    effects: { icon: '🔖', switchLabel: 'Effet global', nameLabel: 'Nom de l\'effet * :', saveLabel: 'Enregistrer l\'effet global', the: 'L\'effet global' }
 };
 let adminCategory = 'characters';
 let adminMode = 'add';          // 'add' (ajouter) ou 'edit' (modifier un élément existant)
@@ -1100,7 +1100,7 @@ function collectCharacter(val) {
     ['anniversaire', 'nation', 'affiliation', 'constellation', 'description'].forEach(k => { item[k] = val(k); });
     ADMIN_TALENTS.forEach(([nk, dk]) => { item[nk] = val(nk); item[dk] = val(dk); });
     [1, 2, 3, 4, 5, 6].forEach(n => { item['c' + n] = val('c' + n); item[`c${n}desc`] = val(`c${n}desc`); });
-    for (let n = 1; n <= MAX_EFFECTS; n++) {
+    for (let n = 1;n <= MAX_EFFECTS;n++) {
         if (val('effet' + n)) item['effet' + n] = val('effet' + n);
         if (val('effetdesc' + n)) item['effetdesc' + n] = val('effetdesc' + n);
     }
@@ -1222,7 +1222,7 @@ function githubReady(settings) {
 function utf8ToBase64(text) {
     const bytes = new TextEncoder().encode(text);
     let binary = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    for (let i = 0;i < bytes.length;i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return btoa(binary);
 }
 
@@ -1356,7 +1356,7 @@ function applyPendingToSource(sourceText, stats) {
 
 // Lit le fichier distant, le transforme (transform reçoit le texte distant et renvoie le nouveau texte) puis l'enregistre
 async function publishToGithub(settings, transform, message) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0;attempt < 2;attempt++) {
         const remote = await githubGetFile(settings);
         const newText = transform(remote.text);
         const put = await githubFetch(settings, 'PUT', {
@@ -2012,7 +2012,7 @@ function makeFormVal(form, ctx) {
 function mergeEditedItem(original, collected) {
     const POWER = ADMIN_POWER_KEYS.map(([k]) => k);
     const OPTIONAL = ['infocomp', 'infoult'];
-    for (let n = 1; n <= MAX_EFFECTS; n++) OPTIONAL.push('effet' + n, 'effetdesc' + n);
+    for (let n = 1;n <= MAX_EFFECTS;n++) OPTIONAL.push('effet' + n, 'effetdesc' + n);
     const result = {};
     const origPower = POWER.find(k => k in original);
     const newPower = POWER.find(k => k in collected);
@@ -2085,7 +2085,7 @@ function prefillForm(form, category, item) {
         setText('description');
         ADMIN_TALENTS.forEach(([nk, dk]) => { setField(nk, item[nk]); setText(dk); });
         [1, 2, 3, 4, 5, 6].forEach(n => { setField('c' + n, item['c' + n]); setText(`c${n}desc`); });
-        for (let n = 1; n <= MAX_EFFECTS; n++) { setField('effet' + n, item['effet' + n]); setText('effetdesc' + n); }
+        for (let n = 1;n <= MAX_EFFECTS;n++) { setField('effet' + n, item['effet' + n]); setText('effetdesc' + n); }
         setText('infocomp');
         setText('infoult');
     } else if (category === 'weapons') {
@@ -2531,7 +2531,7 @@ function renderSyncBanner() {
             ${sync ? '' : 'La publication automatique n\'est pas activée dans ce navigateur (les réglages sont propres à chaque navigateur et à chaque adresse). '}
             Si vous venez de mettre votre data.js en ligne, patientez quelques minutes : ce message disparaît tout seul.</small></span>
             ${sync ? '<button type="button" id="publishNowBtn" class="admin-btn small primary">📤 Publier maintenant sur GitHub</button>'
-                   : '<button type="button" id="bannerDownloadBtn" class="admin-btn small primary">⬇️ Télécharger data.js</button>'}`;
+                : '<button type="button" id="bannerDownloadBtn" class="admin-btn small primary">⬇️ Télécharger data.js</button>'}`;
         const publishBtn = document.getElementById('publishNowBtn');
         if (publishBtn) publishBtn.addEventListener('click', publishNow);
         const downloadBtn = document.getElementById('bannerDownloadBtn');
@@ -2544,9 +2544,9 @@ function renderSyncBanner() {
         const checkLine = !checkable
             ? 'Vous ouvrez le site depuis un fichier local : ce message ne disparaîtra qu\'une fois votre data.js local remplacé par celui de GitHub. Ouvrez plutôt l\'adresse github.io.'
             : liveCheck.running ? '🔎 Vérification en cours…'
-            : liveCheck.error ? `Dernière vérification (${time}) impossible : ${escapeHtml(liveCheck.error)}.`
-            : time ? `Dernière vérification à ${time} : pas encore en ligne. Nouvelle vérification automatique toutes les minutes.`
-            : 'Vérification automatique toutes les minutes.';
+                : liveCheck.error ? `Dernière vérification (${time}) impossible : ${escapeHtml(liveCheck.error)}.`
+                    : time ? `Dernière vérification à ${time} : pas encore en ligne. Nouvelle vérification automatique toutes les minutes.`
+                        : 'Vérification automatique toutes les minutes.';
         const differNote = differing.length
             ? `<br>⚠️ <strong>Présent en ligne mais avec un contenu différent</strong> : ${names(differing)} (champs : ${escapeHtml([...new Set(differing.flatMap(c => liveCheck.states[c.sig].fields))].join(', '))}). Republiez pour remplacer la version en ligne.`
             : '';
@@ -2571,7 +2571,7 @@ function normalizeText(text) {
 // Effets associés d'un personnage : { nom, desc }, jusqu'à MAX_EFFECTS
 function getCharacterEffects(item) {
     const list = [];
-    for (let n = 1; n <= MAX_EFFECTS; n++) {
+    for (let n = 1;n <= MAX_EFFECTS;n++) {
         const nom = item['effet' + n];
         if (nom && String(nom).trim()) list.push({ nom: String(nom).trim(), desc: item['effetdesc' + n] || '' });
     }
@@ -2817,10 +2817,10 @@ if (archonChapters.length && !archonChapters[0]?.subchapters) {
             id: isIntro ? 'main-introduction' : `main-${key.replace(/[^a-z0-9]+/gi, '-')}`,
             title: mainTitle,
             subchapters: [],
-            ...(isIntro ? {comments: (old.comments || INTRODUCTION_COMMENTS).map(note => ({...note}))} : {})
+            ...(isIntro ? { comments: (old.comments || INTRODUCTION_COMMENTS).map(note => ({ ...note })) } : {})
         });
         const main = grouped.get(key);
-        const subchapter = {...old};
+        const subchapter = { ...old };
         delete subchapter.region;
         delete subchapter.comments;
         main.subchapters.push(subchapter);
@@ -2842,7 +2842,7 @@ function parseArchonCommentsFromEditor(value) {
         const lines = block.split('\n');
         const anchor = (lines.shift() || '').replace(/^ANCRE\s*:\s*/i, '').trim();
         const text = lines.join('\n').replace(/^COMMENTAIRE\s*:\s*/i, '').trim();
-        return {anchor, text};
+        return { anchor, text };
     }).filter(note => note.text);
 }
 
@@ -2857,7 +2857,7 @@ function replaceArchonQuestsInSource(source, chapters) {
     let lineComment = false;
     let blockComment = false;
 
-    for (let i = start; i < source.length; i++) {
+    for (let i = start;i < source.length;i++) {
         const c = source[i];
         const next = source[i + 1];
 
@@ -3071,7 +3071,7 @@ function renderArchonContent(content) {
     const lines = String(content || '').split('\n');
     const html = [];
     let passageMode = '';
-    for (let i = 0; i < lines.length;) {
+    for (let i = 0;i < lines.length;) {
         const normalizedLine = lines[i].replace(/[\u00a0\u202f]/g, ' ').trim();
         if (!normalizedLine) {
             passageMode = '';
@@ -3088,10 +3088,10 @@ function renderArchonContent(content) {
             }
             const splitSpeaker = value => {
                 const match = String(value || '').match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
-                return match ? {speaker: match[1].trim(), text: match[2].trim()} : {speaker: '', text: String(value || '').trim()};
+                return match ? { speaker: match[1].trim(), text: match[2].trim() } : { speaker: '', text: String(value || '').trim() };
             };
             const labels = group[0].map(value => splitSpeaker(value).text);
-            html.push(`<section class="archon-text-choice-group" data-text-choice-group><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${labels.map((label,index)=>`<button type="button" class="archon-dialogue-choice" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index+1}`)}</button>`).join('')}</div><div class="archon-text-choice-result" hidden></div><script type="application/json" class="archon-text-choice-data">${JSON.stringify(group).replace(/</g,'\\u003c')}</script></section>`);
+            html.push(`<section class="archon-text-choice-group" data-text-choice-group><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${labels.map((label, index) => `<button type="button" class="archon-dialogue-choice" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`).join('')}</div><div class="archon-text-choice-result" hidden></div><script type="application/json" class="archon-text-choice-data">${JSON.stringify(group).replace(/</g, '\\u003c')}</script></section>`);
             continue;
         }
         const remembranceMatch = normalizedLine.match(/^REMEMBRANCE\s*:\s*(.*)$/i);
@@ -3132,8 +3132,8 @@ function renderArchonContent(content) {
 
 function renderArchonDialogueNode(node) {
     if (!node || typeof node !== 'object') return '';
-    const line = node.text ? `<p class="archon-dialogue-line">${escapeHtml(node.speaker ? node.speaker + ' : ' : '')}${escapeHtml(node.text).replace(/\n/g,'<br>')}</p>` : '';
-    const choices = Array.isArray(node.choices) && node.choices.length ? `<div class="archon-dialogue-choices">${node.choices.map((choice,i)=>`<button type="button" class="archon-dialogue-choice" data-dialogue-choice="${i}">${escapeHtml(choice.label || 'Continuer')}</button>`).join('')}</div>` : '';
+    const line = node.text ? `<p class="archon-dialogue-line">${escapeHtml(node.speaker ? node.speaker + ' : ' : '')}${escapeHtml(node.text).replace(/\n/g, '<br>')}</p>` : '';
+    const choices = Array.isArray(node.choices) && node.choices.length ? `<div class="archon-dialogue-choices">${node.choices.map((choice, i) => `<button type="button" class="archon-dialogue-choice" data-dialogue-choice="${i}">${escapeHtml(choice.label || 'Continuer')}</button>`).join('')}</div>` : '';
     return `${line}${choices}`;
 }
 function renderArchonDialogueTree(tree) {
@@ -3164,23 +3164,23 @@ function renderArchonQuests(grid) {
     }
     const mainCards = archonChapters.map((main, mi) => {
         const subCards = (main.subchapters || []).map((sub, si) => {
-            const matches = (sub.quests || []).map((quest, qi) => ({quest, qi})).filter(({quest}) => !query || `${main.title} ${sub.title} ${quest.title} ${quest.description || ''} ${quest.content || ''}`.toLocaleLowerCase('fr').includes(query));
+            const matches = (sub.quests || []).map((quest, qi) => ({ quest, qi })).filter(({ quest }) => !query || `${main.title} ${sub.title} ${quest.title} ${quest.description || ''} ${quest.content || ''}`.toLocaleLowerCase('fr').includes(query));
             if (query && !matches.length && !sub.title.toLocaleLowerCase('fr').includes(query) && !main.title.toLocaleLowerCase('fr').includes(query)) return '';
             return `<section class="archon-subchapter">
                 <div class="archon-subchapter-head"><h3>${escapeHtml(sub.title || 'Sous-chapitre sans titre')}</h3>
                 ${canEdit ? `<div class="archon-chapter-actions"><button class="admin-btn small" data-quest-add="${mi}:${si}">＋ Ajouter une quête</button><button class="admin-btn small" data-sub-edit="${mi}:${si}">✏️ Modifier</button><button class="admin-btn small" data-sub-delete="${mi}:${si}">🗑️ Supprimer</button></div>` : ''}</div>
                 ${editing && canEdit && archonEditTarget.type === 'sub' && archonEditTarget.mi === mi && archonEditTarget.si === si ? editor : ''}
-                <div class="archon-quest-list">${matches.map(({quest,qi}) => `<article class="archon-quest-card"><div class="archon-quest-top"><span class="archon-number">${String(qi+1).padStart(2,'0')}</span><div class="archon-quest-info"><h3>${escapeHtml(quest.title || 'Quête sans titre')}</h3>${quest.description ? `<p>${escapeHtml(quest.description)}</p>` : ''}</div></div><div class="archon-quest-actions"><button class="admin-btn primary small" data-quest-open="${mi}:${si}:${qi}">Lire la quête</button>${canEdit ? `<button class="admin-btn small" data-quest-edit="${mi}:${si}:${qi}">✏️ Modifier</button><button class="admin-btn small" data-quest-delete="${mi}:${si}:${qi}">🗑️</button>` : ''}</div>${editing && canEdit && archonEditTarget.type === 'quest' && archonEditTarget.mi === mi && archonEditTarget.si === si && archonEditTarget.qi === qi ? editor : ''}</article>`).join('') || '<p class="admin-hint">Aucune quête dans ce sous-chapitre.</p>'}</div>
+                <div class="archon-quest-list">${matches.map(({ quest, qi }) => `<article class="archon-quest-card"><div class="archon-quest-top"><span class="archon-number">${String(qi + 1).padStart(2, '0')}</span><div class="archon-quest-info"><h3>${escapeHtml(quest.title || 'Quête sans titre')}</h3>${quest.description ? `<p>${escapeHtml(quest.description)}</p>` : ''}</div></div><div class="archon-quest-actions"><button class="admin-btn primary small" data-quest-open="${mi}:${si}:${qi}">Lire la quête</button>${canEdit ? `<button class="admin-btn small" data-quest-edit="${mi}:${si}:${qi}">✏️ Modifier</button><button class="admin-btn small" data-quest-delete="${mi}:${si}:${qi}">🗑️</button>` : ''}</div>${editing && canEdit && archonEditTarget.type === 'quest' && archonEditTarget.mi === mi && archonEditTarget.si === si && archonEditTarget.qi === qi ? editor : ''}</article>`).join('') || '<p class="admin-hint">Aucune quête dans ce sous-chapitre.</p>'}</div>
             </section>`;
         }).join('');
         if (query && !subCards && !main.title.toLocaleLowerCase('fr').includes(query)) return '';
         const mainKey = String(main.id || `main-${mi}`);
         const isCollapsed = !query && collapsedArchonMainChapters.has(mainKey);
-        return `<section class="archon-chapter${isCollapsed ? ' is-collapsed' : ''}"><div class="archon-chapter-head"><div class="archon-main-heading"><p class="archon-kicker">CHAPITRE PRINCIPAL</p><button type="button" class="archon-main-toggle" data-main-toggle="${mi}" aria-expanded="${!isCollapsed}" aria-controls="archon-main-content-${mi}"><span class="archon-main-chevron" aria-hidden="true">⌄</span><h2>${escapeHtml(main.title)}</h2></button></div><div class="archon-chapter-actions">${canEdit ? `<button class="admin-btn small" data-sub-add="${mi}">＋ Ajouter un sous-chapitre</button><button class="admin-btn small" data-main-edit="${mi}">✏️ Modifier le titre</button><button class="admin-btn small" data-main-delete="${mi}">🗑️ Supprimer</button>` : ''}</div></div><div class="archon-main-content" id="archon-main-content-${mi}" ${isCollapsed ? 'hidden' : ''}>${main.title === 'Introduction' && (main.comments || []).length ? `<section class="archon-comments archon-intro-comments"><h3>💬 Commentaires / annotations</h3>${main.comments.map(note=>`<article class="archon-comment">${note.anchor?`<p class="archon-comment-anchor">${escapeHtml(note.anchor)}</p>`:''}<p>${escapeHtml(note.text).replace(/\n/g,'<br>')}</p></article>`).join('')}</section>` : ''}${editing && canEdit && archonEditTarget.type === 'main' && archonEditTarget.mi === mi ? editor : ''}<div class="archon-subchapters">${subCards || '<p class="admin-hint">Aucun sous-chapitre trouvé.</p>'}</div></div></section>`;
+        return `<section class="archon-chapter${isCollapsed ? ' is-collapsed' : ''}"><div class="archon-chapter-head"><div class="archon-main-heading"><p class="archon-kicker">CHAPITRE PRINCIPAL</p><button type="button" class="archon-main-toggle" data-main-toggle="${mi}" aria-expanded="${!isCollapsed}" aria-controls="archon-main-content-${mi}"><span class="archon-main-chevron" aria-hidden="true">⌄</span><h2>${escapeHtml(main.title)}</h2></button></div><div class="archon-chapter-actions">${canEdit ? `<button class="admin-btn small" data-sub-add="${mi}">＋ Ajouter un sous-chapitre</button><button class="admin-btn small" data-main-edit="${mi}">✏️ Modifier le titre</button><button class="admin-btn small" data-main-delete="${mi}">🗑️ Supprimer</button>` : ''}</div></div><div class="archon-main-content" id="archon-main-content-${mi}" ${isCollapsed ? 'hidden' : ''}>${main.title === 'Introduction' && (main.comments || []).length ? `<section class="archon-comments archon-intro-comments"><h3>💬 Commentaires / annotations</h3>${main.comments.map(note => `<article class="archon-comment">${note.anchor ? `<p class="archon-comment-anchor">${escapeHtml(note.anchor)}</p>` : ''}<p>${escapeHtml(note.text).replace(/\n/g, '<br>')}</p></article>`).join('')}</section>` : ''}${editing && canEdit && archonEditTarget.type === 'main' && archonEditTarget.mi === mi ? editor : ''}<div class="archon-subchapters">${subCards || '<p class="admin-hint">Aucun sous-chapitre trouvé.</p>'}</div></div></section>`;
     }).join('');
     grid.innerHTML = `<div class="archon-page"><header class="archon-page-head"><div><p class="archon-kicker">ARCHIVES DE TEYVAT</p><h1>Quêtes d’Archons</h1><p>Retrouve les chapitres, les objectifs et les dialogues de ton aventure.</p></div><input id="archonSearch" class="archon-search" type="search" placeholder="Rechercher dans les chapitres, quêtes et dialogues…" value="${escapeHtml(query)}"></header><div class="archon-chapters-container">${mainCards || '<p class="archon-empty">Aucun chapitre trouvé. Ajoute un chapitre pour commencer.</p>'}</div><div class="archon-tools archon-tools-bottom">${canEdit ? `<button class="admin-btn primary" id="archonAddChapter">＋ Ajouter un chapitre principal</button><button class="admin-btn" id="archonDownloadData">⬇️ Télécharger data.js</button><button class="admin-btn" id="archonImportBtn">⬆️ Importer</button><input id="archonImportFile" type="file" accept=".json,application/json" hidden>` : ''}<button class="admin-btn" id="archonExport">⬇️ Exporter les quêtes</button></div></div>`;
-    if (editing && grid.querySelector('.archon-editor')) requestAnimationFrame(() => grid.querySelector('.archon-editor')?.scrollIntoView({behavior:'smooth',block:'center'}));
-    grid.querySelector('#archonSearch').addEventListener('input', () => { const value=grid.querySelector('#archonSearch').value; renderArchonQuests(grid); const input=grid.querySelector('#archonSearch'); input.focus(); input.setSelectionRange(value.length,value.length); });
+    if (editing && grid.querySelector('.archon-editor')) requestAnimationFrame(() => grid.querySelector('.archon-editor')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    grid.querySelector('#archonSearch').addEventListener('input', () => { const value = grid.querySelector('#archonSearch').value; renderArchonQuests(grid); const input = grid.querySelector('#archonSearch'); input.focus(); input.setSelectionRange(value.length, value.length); });
     grid.querySelectorAll('[data-main-toggle]').forEach(button => button.addEventListener('click', () => {
         const mi = Number(button.dataset.mainToggle);
         const main = archonChapters[mi];
@@ -3190,236 +3190,236 @@ function renderArchonQuests(grid) {
         else collapsedArchonMainChapters.add(key);
         renderArchonQuests(grid);
     }));
-    const addChapterBtn=grid.querySelector('#archonAddChapter');
-    if(addChapterBtn) addChapterBtn.addEventListener('click',()=>{const mi=archonChapters.length;archonChapters.push({id:'main-'+Date.now(),title:'Nouveau chapitre',subchapters:[]});archonEditTarget={type:'main',mi};renderArchonQuests(grid);});
-    grid.querySelector('#archonExport').addEventListener('click',exportArchonChapters);
-    const downloadDataBtn=grid.querySelector('#archonDownloadData'); if(downloadDataBtn) downloadDataBtn.addEventListener('click',()=>{try{if(!HAS_SOURCE)throw new Error('Source data.js indisponible');downloadDataJs();showToast('✅ data.js téléchargé avec les dernières modifications.',false,6000);}catch(e){showToast('❌ Erreur : '+e.message,true,6000);}});
-const importBtn = grid.querySelector('#archonImportBtn');
-const importFile = grid.querySelector('#archonImportFile');
+    const addChapterBtn = grid.querySelector('#archonAddChapter');
+    if (addChapterBtn) addChapterBtn.addEventListener('click', () => { const mi = archonChapters.length; archonChapters.push({ id: 'main-' + Date.now(), title: 'Nouveau chapitre', subchapters: [] }); archonEditTarget = { type: 'main', mi }; renderArchonQuests(grid); });
+    grid.querySelector('#archonExport').addEventListener('click', exportArchonChapters);
+    const downloadDataBtn = grid.querySelector('#archonDownloadData'); if (downloadDataBtn) downloadDataBtn.addEventListener('click', () => { try { if (!HAS_SOURCE) throw new Error('Source data.js indisponible'); downloadDataJs(); showToast('✅ data.js téléchargé avec les dernières modifications.', false, 6000); } catch (e) { showToast('❌ Erreur : ' + e.message, true, 6000); } });
+    const importBtn = grid.querySelector('#archonImportBtn');
+    const importFile = grid.querySelector('#archonImportFile');
 
-if (importBtn && importFile) {
-    importBtn.addEventListener('click', () => importFile.click());
-}
-if (importFile) importFile.addEventListener('change', async e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const isObject = value =>
-        value !== null && typeof value === 'object' && !Array.isArray(value);
-
-    const has = (obj, key) =>
-        Object.prototype.hasOwnProperty.call(obj, key);
-
-    const checkString = (obj, key, path, required = false) => {
-        if (required && (typeof obj[key] !== 'string' || !obj[key].trim())) {
-            throw new Error(`${path} : le champ « ${key} » est manquant ou vide.`);
-        }
-        if (obj[key] !== undefined && typeof obj[key] !== 'string') {
-            throw new Error(`${path} : le champ « ${key} » doit être du texte.`);
-        }
-    };
-
-    const validateComments = (comments, path) => {
-        if (!Array.isArray(comments)) {
-            throw new Error(`${path} : les commentaires doivent être un tableau.`);
-        }
-
-        comments.forEach((note, i) => {
-            const p = `${path}, commentaire ${i + 1}`;
-            if (!isObject(note)) throw new Error(`${p} : format incorrect.`);
-            checkString(note, 'anchor', p);
-            checkString(note, 'text', p, true);
-        });
-    };
-
-    const validateDialogueNode = (node, path, depth = 0) => {
-        if (!isObject(node)) {
-            throw new Error(`${path} : le dialogue doit être un objet.`);
-        }
-        if (depth > 40) {
-            throw new Error(`${path} : le dialogue comporte trop de niveaux.`);
-        }
-
-        checkString(node, 'speaker', path);
-        checkString(node, 'text', path);
-
-        if (node.choices !== undefined) {
-            if (!Array.isArray(node.choices)) {
-                throw new Error(`${path} : les choix doivent être un tableau.`);
-            }
-
-            node.choices.forEach((choice, i) => {
-                const p = `${path}, choix ${i + 1}`;
-                if (!isObject(choice)) {
-                    throw new Error(`${p} : format incorrect.`);
-                }
-                checkString(choice, 'label', p);
-
-                if (choice.next !== undefined) {
-                    validateDialogueNode(choice.next, `${p}, suite`, depth + 1);
-                }
-            });
-        }
-    };
-
-    const validateQuest = (quest, path) => {
-        if (!isObject(quest)) {
-            throw new Error(`${path} : la quête doit être un objet.`);
-        }
-
-        checkString(quest, 'id', path);
-        checkString(quest, 'title', path, true);
-        checkString(quest, 'description', path);
-        checkString(quest, 'content', path);
-
-        if (quest.dialogueTree !== undefined) {
-            validateDialogueNode(quest.dialogueTree, `${path}, dialogue interactif`);
-        }
-    };
-
-    const validateSubchapter = (sub, path, legacy = false) => {
-        if (!isObject(sub)) {
-            throw new Error(`${path} : le sous-chapitre doit être un objet.`);
-        }
-
-        checkString(sub, 'id', path);
-        checkString(sub, 'title', path, true);
-        checkString(sub, 'description', path);
-
-        if (legacy) checkString(sub, 'region', path);
-
-        if (!Array.isArray(sub.quests)) {
-            throw new Error(`${path} : la liste des quêtes est manquante ou invalide.`);
-        }
-
-        sub.quests.forEach((quest, i) =>
-            validateQuest(quest, `${path}, quête ${i + 1}`)
-        );
-
-        if (sub.comments !== undefined) {
-            validateComments(sub.comments, `${path}, commentaires`);
-        }
-    };
-
-    const validateMainChapter = (main, i) => {
-        const path = `Chapitre principal ${i + 1}`;
-
-        if (!isObject(main)) {
-            throw new Error(`${path} : format incorrect.`);
-        }
-
-        checkString(main, 'id', path);
-        checkString(main, 'title', path, true);
-
-        if (!Array.isArray(main.subchapters)) {
-            throw new Error(`${path} : la liste des sous-chapitres est manquante ou invalide.`);
-        }
-
-        main.subchapters.forEach((sub, j) =>
-            validateSubchapter(sub, `${path}, sous-chapitre ${j + 1}`)
-        );
-
-        if (main.comments !== undefined) {
-            validateComments(main.comments, `${path}, commentaires`);
-        }
-    };
-
-    try {
-        const parsed = JSON.parse(await file.text());
-
-        if (!Array.isArray(parsed)) {
-            throw new Error('Le fichier doit contenir un tableau de chapitres.');
-        }
-
-        // Détection de l'ancien format.
-        const isLegacy = parsed.length > 0 &&
-            !has(parsed[0] || {}, 'subchapters');
-
-        if (isLegacy) {
-            parsed.forEach((sub, i) =>
-                validateSubchapter(sub, `Ancien format, élément ${i + 1}`, true)
-            );
-        } else {
-            parsed.forEach(validateMainChapter);
-        }
-
-        // Conversion de l'ancien format, uniquement après validation.
-        let importedChapters = parsed;
-
-        if (isLegacy) {
-            importedChapters = [];
-
-            parsed.forEach(sub => {
-                const title = sub.id === 'chapter-introduction'
-                    ? 'Introduction'
-                    : (sub.region || 'Autres chapitres');
-
-                let main = importedChapters.find(chapter => chapter.title === title);
-
-                if (!main) {
-                    main = {
-                        id: 'main-' + Date.now() + '-' + importedChapters.length,
-                        title,
-                        subchapters: []
-                    };
-                    importedChapters.push(main);
-                }
-
-                if (title === 'Introduction' && sub.comments) {
-                    main.comments = sub.comments;
-                }
-
-                const migratedSub = { ...sub };
-                delete migratedSub.region;
-                delete migratedSub.comments;
-
-                main.subchapters.push(migratedSub);
-            });
-        }
-
-        if (!confirm('Remplacer toutes les quêtes actuelles par le contenu de ce fichier ?')) {
-            return;
-        }
-
-        // Les données actuelles ne sont remplacées qu'après validation complète.
-        archonChapters = importedChapters;
-        archonEditTarget = null;
-
-        await saveArchonChapters();
-        renderArchonQuests(grid);
-
-    } catch (err) {
-        console.error('Erreur lors de l’import des quêtes :', err);
-        showToast(
-            '❌ Import refusé : ' + err.message,
-            true,
-            8000
-        );
-    } finally {
-        importFile.value = '';
+    if (importBtn && importFile) {
+        importBtn.addEventListener('click', () => importFile.click());
     }
-});
+    if (importFile) importFile.addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
 
-    grid.querySelectorAll('[data-sub-add]').forEach(b=>b.addEventListener('click',()=>{const mi=+b.dataset.subAdd;collapsedArchonMainChapters.delete(String(archonChapters[mi].id || `main-${mi}`));const si=archonChapters[mi].subchapters.length;archonChapters[mi].subchapters.push({id:'sub-'+Date.now(),title:'Nouveau sous-chapitre',quests:[]});archonEditTarget={type:'sub',mi,si};renderArchonQuests(grid);}));
-    grid.querySelectorAll('[data-main-edit]').forEach(b=>b.addEventListener('click',()=>{const mi=+b.dataset.mainEdit;collapsedArchonMainChapters.delete(String(archonChapters[mi].id || `main-${mi}`));archonEditTarget={type:'main',mi};renderArchonQuests(grid);}));
-    
-function askDeleteConfirmation(message) {
-    return new Promise(resolve => {
-        let finished = false;
+        const isObject = value =>
+            value !== null && typeof value === 'object' && !Array.isArray(value);
 
-        const finish = result => {
-            if (finished) return;
-            finished = true;
-            document.removeEventListener('keydown', onKeyDown);
-            overlay.remove();
-            resolve(result);
+        const has = (obj, key) =>
+            Object.prototype.hasOwnProperty.call(obj, key);
+
+        const checkString = (obj, key, path, required = false) => {
+            if (required && (typeof obj[key] !== 'string' || !obj[key].trim())) {
+                throw new Error(`${path} : le champ « ${key} » est manquant ou vide.`);
+            }
+            if (obj[key] !== undefined && typeof obj[key] !== 'string') {
+                throw new Error(`${path} : le champ « ${key} » doit être du texte.`);
+            }
         };
 
-        // Ajout du style une seule fois
-        if (!document.getElementById('archon-delete-style')) {
-            const style = document.createElement('style');
-            style.id = 'archon-delete-style';
-            style.textContent = `
+        const validateComments = (comments, path) => {
+            if (!Array.isArray(comments)) {
+                throw new Error(`${path} : les commentaires doivent être un tableau.`);
+            }
+
+            comments.forEach((note, i) => {
+                const p = `${path}, commentaire ${i + 1}`;
+                if (!isObject(note)) throw new Error(`${p} : format incorrect.`);
+                checkString(note, 'anchor', p);
+                checkString(note, 'text', p, true);
+            });
+        };
+
+        const validateDialogueNode = (node, path, depth = 0) => {
+            if (!isObject(node)) {
+                throw new Error(`${path} : le dialogue doit être un objet.`);
+            }
+            if (depth > 40) {
+                throw new Error(`${path} : le dialogue comporte trop de niveaux.`);
+            }
+
+            checkString(node, 'speaker', path);
+            checkString(node, 'text', path);
+
+            if (node.choices !== undefined) {
+                if (!Array.isArray(node.choices)) {
+                    throw new Error(`${path} : les choix doivent être un tableau.`);
+                }
+
+                node.choices.forEach((choice, i) => {
+                    const p = `${path}, choix ${i + 1}`;
+                    if (!isObject(choice)) {
+                        throw new Error(`${p} : format incorrect.`);
+                    }
+                    checkString(choice, 'label', p);
+
+                    if (choice.next !== undefined) {
+                        validateDialogueNode(choice.next, `${p}, suite`, depth + 1);
+                    }
+                });
+            }
+        };
+
+        const validateQuest = (quest, path) => {
+            if (!isObject(quest)) {
+                throw new Error(`${path} : la quête doit être un objet.`);
+            }
+
+            checkString(quest, 'id', path);
+            checkString(quest, 'title', path, true);
+            checkString(quest, 'description', path);
+            checkString(quest, 'content', path);
+
+            if (quest.dialogueTree !== undefined) {
+                validateDialogueNode(quest.dialogueTree, `${path}, dialogue interactif`);
+            }
+        };
+
+        const validateSubchapter = (sub, path, legacy = false) => {
+            if (!isObject(sub)) {
+                throw new Error(`${path} : le sous-chapitre doit être un objet.`);
+            }
+
+            checkString(sub, 'id', path);
+            checkString(sub, 'title', path, true);
+            checkString(sub, 'description', path);
+
+            if (legacy) checkString(sub, 'region', path);
+
+            if (!Array.isArray(sub.quests)) {
+                throw new Error(`${path} : la liste des quêtes est manquante ou invalide.`);
+            }
+
+            sub.quests.forEach((quest, i) =>
+                validateQuest(quest, `${path}, quête ${i + 1}`)
+            );
+
+            if (sub.comments !== undefined) {
+                validateComments(sub.comments, `${path}, commentaires`);
+            }
+        };
+
+        const validateMainChapter = (main, i) => {
+            const path = `Chapitre principal ${i + 1}`;
+
+            if (!isObject(main)) {
+                throw new Error(`${path} : format incorrect.`);
+            }
+
+            checkString(main, 'id', path);
+            checkString(main, 'title', path, true);
+
+            if (!Array.isArray(main.subchapters)) {
+                throw new Error(`${path} : la liste des sous-chapitres est manquante ou invalide.`);
+            }
+
+            main.subchapters.forEach((sub, j) =>
+                validateSubchapter(sub, `${path}, sous-chapitre ${j + 1}`)
+            );
+
+            if (main.comments !== undefined) {
+                validateComments(main.comments, `${path}, commentaires`);
+            }
+        };
+
+        try {
+            const parsed = JSON.parse(await file.text());
+
+            if (!Array.isArray(parsed)) {
+                throw new Error('Le fichier doit contenir un tableau de chapitres.');
+            }
+
+            // Détection de l'ancien format.
+            const isLegacy = parsed.length > 0 &&
+                !has(parsed[0] || {}, 'subchapters');
+
+            if (isLegacy) {
+                parsed.forEach((sub, i) =>
+                    validateSubchapter(sub, `Ancien format, élément ${i + 1}`, true)
+                );
+            } else {
+                parsed.forEach(validateMainChapter);
+            }
+
+            // Conversion de l'ancien format, uniquement après validation.
+            let importedChapters = parsed;
+
+            if (isLegacy) {
+                importedChapters = [];
+
+                parsed.forEach(sub => {
+                    const title = sub.id === 'chapter-introduction'
+                        ? 'Introduction'
+                        : (sub.region || 'Autres chapitres');
+
+                    let main = importedChapters.find(chapter => chapter.title === title);
+
+                    if (!main) {
+                        main = {
+                            id: 'main-' + Date.now() + '-' + importedChapters.length,
+                            title,
+                            subchapters: []
+                        };
+                        importedChapters.push(main);
+                    }
+
+                    if (title === 'Introduction' && sub.comments) {
+                        main.comments = sub.comments;
+                    }
+
+                    const migratedSub = { ...sub };
+                    delete migratedSub.region;
+                    delete migratedSub.comments;
+
+                    main.subchapters.push(migratedSub);
+                });
+            }
+
+            if (!confirm('Remplacer toutes les quêtes actuelles par le contenu de ce fichier ?')) {
+                return;
+            }
+
+            // Les données actuelles ne sont remplacées qu'après validation complète.
+            archonChapters = importedChapters;
+            archonEditTarget = null;
+
+            await saveArchonChapters();
+            renderArchonQuests(grid);
+
+        } catch (err) {
+            console.error('Erreur lors de l’import des quêtes :', err);
+            showToast(
+                '❌ Import refusé : ' + err.message,
+                true,
+                8000
+            );
+        } finally {
+            importFile.value = '';
+        }
+    });
+
+    grid.querySelectorAll('[data-sub-add]').forEach(b => b.addEventListener('click', () => { const mi = +b.dataset.subAdd; collapsedArchonMainChapters.delete(String(archonChapters[mi].id || `main-${mi}`)); const si = archonChapters[mi].subchapters.length; archonChapters[mi].subchapters.push({ id: 'sub-' + Date.now(), title: 'Nouveau sous-chapitre', quests: [] }); archonEditTarget = { type: 'sub', mi, si }; renderArchonQuests(grid); }));
+    grid.querySelectorAll('[data-main-edit]').forEach(b => b.addEventListener('click', () => { const mi = +b.dataset.mainEdit; collapsedArchonMainChapters.delete(String(archonChapters[mi].id || `main-${mi}`)); archonEditTarget = { type: 'main', mi }; renderArchonQuests(grid); }));
+
+    function askDeleteConfirmation(message) {
+        return new Promise(resolve => {
+            let finished = false;
+
+            const finish = result => {
+                if (finished) return;
+                finished = true;
+                document.removeEventListener('keydown', onKeyDown);
+                overlay.remove();
+                resolve(result);
+            };
+
+            // Ajout du style une seule fois
+            if (!document.getElementById('archon-delete-style')) {
+                const style = document.createElement('style');
+                style.id = 'archon-delete-style';
+                style.textContent = `
                 .archon-delete-overlay {
                     position: fixed;
                     inset: 0;
@@ -3478,66 +3478,66 @@ function askDeleteConfirmation(message) {
                     filter: brightness(1.15);
                 }
             `;
-            document.head.appendChild(style);
-        }
+                document.head.appendChild(style);
+            }
 
-        // Création de la fenêtre
-        const overlay = document.createElement('div');
-        overlay.className = 'archon-delete-overlay';
+            // Création de la fenêtre
+            const overlay = document.createElement('div');
+            overlay.className = 'archon-delete-overlay';
 
-        const dialog = document.createElement('div');
-        dialog.className = 'archon-delete-dialog';
-        dialog.setAttribute('role', 'alertdialog');
-        dialog.setAttribute('aria-modal', 'true');
+            const dialog = document.createElement('div');
+            dialog.className = 'archon-delete-dialog';
+            dialog.setAttribute('role', 'alertdialog');
+            dialog.setAttribute('aria-modal', 'true');
 
-        const title = document.createElement('h3');
-        title.textContent = 'Confirmer la suppression';
+            const title = document.createElement('h3');
+            title.textContent = 'Confirmer la suppression';
 
-        const text = document.createElement('p');
-        text.textContent = message;
+            const text = document.createElement('p');
+            text.textContent = message;
 
-        const actions = document.createElement('div');
-        actions.className = 'archon-delete-actions';
+            const actions = document.createElement('div');
+            actions.className = 'archon-delete-actions';
 
-        const cancel = document.createElement('button');
-        cancel.className = 'archon-delete-cancel';
-        cancel.textContent = 'Annuler';
+            const cancel = document.createElement('button');
+            cancel.className = 'archon-delete-cancel';
+            cancel.textContent = 'Annuler';
 
-        const confirm = document.createElement('button');
-        confirm.className = 'archon-delete-confirm';
-        confirm.textContent = 'Supprimer';
+            const confirm = document.createElement('button');
+            confirm.className = 'archon-delete-confirm';
+            confirm.textContent = 'Supprimer';
 
-        cancel.addEventListener('click', () => finish(false));
-        confirm.addEventListener('click', () => finish(true));
+            cancel.addEventListener('click', () => finish(false));
+            confirm.addEventListener('click', () => finish(true));
 
-        overlay.addEventListener('click', e => {
-            if (e.target === overlay) finish(false);
+            overlay.addEventListener('click', e => {
+                if (e.target === overlay) finish(false);
+            });
+
+            function onKeyDown(e) {
+                if (e.key === 'Escape') finish(false);
+            }
+
+            document.addEventListener('keydown', onKeyDown);
+
+            actions.append(cancel, confirm);
+            dialog.append(title, text, actions);
+            overlay.appendChild(dialog);
+            document.body.appendChild(overlay);
+
+            cancel.focus();
         });
+    }
 
-        function onKeyDown(e) {
-            if (e.key === 'Escape') finish(false);
-        }
 
-        document.addEventListener('keydown', onKeyDown);
-
-        actions.append(cancel, confirm);
-        dialog.append(title, text, actions);
-        overlay.appendChild(dialog);
-        document.body.appendChild(overlay);
-
-        cancel.focus();
-    });
-}
-
-    
-    grid.querySelectorAll('[data-main-delete]').forEach(b => {b.addEventListener('click', async () => {const mi = +b.dataset.mainDelete;if (await askDeleteConfirmation('Supprimer ce chapitre principal et tous ses sous-chapitres et quêtes ?')) {archonChapters.splice(mi, 1);archonEditTarget = null;await saveArchonChapters();renderArchonQuests(grid);}});});
-    grid.querySelectorAll('[data-sub-edit]').forEach(b=>b.addEventListener('click',()=>{const [mi,si]=b.dataset.subEdit.split(':').map(Number);archonEditTarget={type:'sub',mi,si};renderArchonQuests(grid);}));
-    grid.querySelectorAll('[data-sub-delete]').forEach(b => {b.addEventListener('click', async () => {const [mi, si] = b.dataset.subDelete.split(':').map(Number);if (await askDeleteConfirmation('Supprimer ce sous-chapitre et toutes ses quêtes ?')) {archonChapters[mi].subchapters.splice(si, 1);archonEditTarget = null;await saveArchonChapters();renderArchonQuests(grid);}});});
-    grid.querySelectorAll('[data-quest-add]').forEach(b=>b.addEventListener('click',()=>{const [mi,si]=b.dataset.questAdd.split(':').map(Number);const qs=archonChapters[mi].subchapters[si].quests;qs.push({id:'quest-'+Date.now(),title:'Nouvelle quête',description:'',content:''});archonEditTarget={type:'quest',mi,si,qi:qs.length-1};renderArchonQuests(grid);}));
-    grid.querySelectorAll('[data-quest-open]').forEach(b=>b.addEventListener('click',()=>{const [mi,si,qi]=b.dataset.questOpen.split(':').map(Number);const q=archonChapters[mi].subchapters[si].quests[qi];const modal=document.getElementById('detailsModal'),body=document.getElementById('modalBody');body.innerHTML=`<div class="archon-modal"><p class="archon-kicker">${escapeHtml(archonChapters[mi].title)} · ${escapeHtml(archonChapters[mi].subchapters[si].title)}</p><h2>${escapeHtml(q.title)}</h2>${q.description?`<p>${escapeHtml(q.description)}</p>`:''}<div class="archon-content">${renderArchonContent(q.content||'')}</div>${q.dialogueTree?renderArchonDialogueTree(q.dialogueTree):''}</div>`;modal.querySelectorAll('[data-text-choice-group]').forEach(group=>{const data=group.querySelector('.archon-text-choice-data');let variants=[];try{variants=JSON.parse(data.textContent||'[]');}catch(e){}group.querySelectorAll('[data-text-choice]').forEach(button=>button.addEventListener('click',()=>{const index=Number(button.dataset.textChoice),result=group.querySelector('.archon-text-choice-result');result.hidden=false;const seen=new Set();result.innerHTML=variants.map(line=>{const raw=String(line[Math.min(index,line.length-1)]||'').replace(/[\u00a0\u202f]/g,' ').trim();const original=String(line[0]||'').replace(/[\u00a0\u202f]/g,' ').trim();    const parsed=raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);const originalParsed=original.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);const speaker=parsed?parsed[1].trim():(originalParsed?originalParsed[1].trim():'');const dialogue=parsed?parsed[2].trim():raw;const key=(speaker+'|'+dialogue).replace(/\s+/g,' ').toLocaleLowerCase('fr');if(!dialogue||seen.has(key))return '';seen.add(key);return `<p class="archon-text-choice-result-line">${speaker?`<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> `:''}${escapeHtml(dialogue)}</p>`;}).join('');group.querySelector('.archon-text-choice-prompt').textContent='Votre réponse :';group.querySelector('.archon-dialogue-choices').hidden=true;}));});modal.querySelectorAll('.archon-interactive-dialogue').forEach(box=>{let currentNode=q.dialogueTree;box.addEventListener('click',ev=>{const btn=ev.target.closest('[data-dialogue-choice]');if(!btn)return;const next=currentNode.choices?.[Number(btn.dataset.dialogueChoice)]?.next;if(!next)return;currentNode=next;box.innerHTML=renderArchonDialogueNode(currentNode);});});modal.classList.add('open');}));
-    grid.querySelectorAll('[data-quest-edit]').forEach(b=>b.addEventListener('click',()=>{const [mi,si,qi]=b.dataset.questEdit.split(':').map(Number);archonEditTarget={type:'quest',mi,si,qi};renderArchonQuests(grid);}));
-    grid.querySelectorAll('[data-quest-delete]').forEach(b => {b.addEventListener('click', async () => {const [mi, si, qi] = b.dataset.questDelete.split(':').map(Number);if (await askDeleteConfirmation('Supprimer cette quête ?')) {archonChapters[mi].subchapters[si].quests.splice(qi, 1);await saveArchonChapters();renderArchonQuests(grid);}});});
-    if(editing&&grid.querySelector('#archonEditSave')){grid.querySelector('#archonEditCancel').addEventListener('click',()=>{archonEditTarget=null;renderArchonQuests(grid);});grid.querySelector('#archonEditSave').addEventListener('click',async()=>{const t=archonEditTarget;const item=t.type==='main'?archonChapters[t.mi]:t.type==='sub'?archonChapters[t.mi].subchapters[t.si]:archonChapters[t.mi].subchapters[t.si].quests[t.qi];item.title=grid.querySelector('#archonEditTitle').value.trim()||'Sans titre';if(t.type==='quest'){item.description=grid.querySelector('#archonEditDescription').value;item.content=grid.querySelector('#archonEditContent').value;}if(t.type==='main'&&item.title==='Introduction')item.comments=parseArchonCommentsFromEditor(grid.querySelector('#archonEditComments')?.value||'');else if(t.type==='main')delete item.comments;archonEditTarget=null;await saveArchonChapters();renderArchonQuests(grid);});}
+    grid.querySelectorAll('[data-main-delete]').forEach(b => { b.addEventListener('click', async () => { const mi = +b.dataset.mainDelete; if (await askDeleteConfirmation('Supprimer ce chapitre principal et tous ses sous-chapitres et quêtes ?')) { archonChapters.splice(mi, 1); archonEditTarget = null; await saveArchonChapters(); renderArchonQuests(grid); } }); });
+    grid.querySelectorAll('[data-sub-edit]').forEach(b => b.addEventListener('click', () => { const [mi, si] = b.dataset.subEdit.split(':').map(Number); archonEditTarget = { type: 'sub', mi, si }; renderArchonQuests(grid); }));
+    grid.querySelectorAll('[data-sub-delete]').forEach(b => { b.addEventListener('click', async () => { const [mi, si] = b.dataset.subDelete.split(':').map(Number); if (await askDeleteConfirmation('Supprimer ce sous-chapitre et toutes ses quêtes ?')) { archonChapters[mi].subchapters.splice(si, 1); archonEditTarget = null; await saveArchonChapters(); renderArchonQuests(grid); } }); });
+    grid.querySelectorAll('[data-quest-add]').forEach(b => b.addEventListener('click', () => { const [mi, si] = b.dataset.questAdd.split(':').map(Number); const qs = archonChapters[mi].subchapters[si].quests; qs.push({ id: 'quest-' + Date.now(), title: 'Nouvelle quête', description: '', content: '' }); archonEditTarget = { type: 'quest', mi, si, qi: qs.length - 1 }; renderArchonQuests(grid); }));
+    grid.querySelectorAll('[data-quest-open]').forEach(b => b.addEventListener('click', () => { const [mi, si, qi] = b.dataset.questOpen.split(':').map(Number); const q = archonChapters[mi].subchapters[si].quests[qi]; const modal = document.getElementById('detailsModal'), body = document.getElementById('modalBody'); body.innerHTML = `<div class="archon-modal"><p class="archon-kicker">${escapeHtml(archonChapters[mi].title)} · ${escapeHtml(archonChapters[mi].subchapters[si].title)}</p><h2>${escapeHtml(q.title)}</h2>${q.description ? `<p>${escapeHtml(q.description)}</p>` : ''}<div class="archon-content">${renderArchonContent(q.content || '')}</div>${q.dialogueTree ? renderArchonDialogueTree(q.dialogueTree) : ''}</div>`; modal.querySelectorAll('[data-text-choice-group]').forEach(group => { const data = group.querySelector('.archon-text-choice-data'); let variants = []; try { variants = JSON.parse(data.textContent || '[]'); } catch (e) {} group.querySelectorAll('[data-text-choice]').forEach(button => button.addEventListener('click', () => { const index = Number(button.dataset.textChoice), result = group.querySelector('.archon-text-choice-result'); result.hidden = false; const seen = new Set(); result.innerHTML = variants.map(line => { const raw = String(line[Math.min(index, line.length - 1)] || '').replace(/[\u00a0\u202f]/g, ' ').trim(); const original = String(line[0] || '').replace(/[\u00a0\u202f]/g, ' ').trim(); const parsed = raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/); const originalParsed = original.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/); const speaker = parsed ? parsed[1].trim() : (originalParsed ? originalParsed[1].trim() : ''); const dialogue = parsed ? parsed[2].trim() : raw; const key = (speaker + '|' + dialogue).replace(/\s+/g, ' ').toLocaleLowerCase('fr'); if (!dialogue || seen.has(key)) return ''; seen.add(key); return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`; }).join(''); group.querySelector('.archon-text-choice-prompt').textContent = 'Votre réponse :'; group.querySelector('.archon-dialogue-choices').hidden = true; })); }); modal.querySelectorAll('.archon-interactive-dialogue').forEach(box => { let currentNode = q.dialogueTree; box.addEventListener('click', ev => { const btn = ev.target.closest('[data-dialogue-choice]'); if (!btn) return; const next = currentNode.choices?.[Number(btn.dataset.dialogueChoice)]?.next; if (!next) return; currentNode = next; box.innerHTML = renderArchonDialogueNode(currentNode); }); }); modal.classList.add('open'); }));
+    grid.querySelectorAll('[data-quest-edit]').forEach(b => b.addEventListener('click', () => { const [mi, si, qi] = b.dataset.questEdit.split(':').map(Number); archonEditTarget = { type: 'quest', mi, si, qi }; renderArchonQuests(grid); }));
+    grid.querySelectorAll('[data-quest-delete]').forEach(b => { b.addEventListener('click', async () => { const [mi, si, qi] = b.dataset.questDelete.split(':').map(Number); if (await askDeleteConfirmation('Supprimer cette quête ?')) { archonChapters[mi].subchapters[si].quests.splice(qi, 1); await saveArchonChapters(); renderArchonQuests(grid); } }); });
+    if (editing && grid.querySelector('#archonEditSave')) { grid.querySelector('#archonEditCancel').addEventListener('click', () => { archonEditTarget = null; renderArchonQuests(grid); }); grid.querySelector('#archonEditSave').addEventListener('click', async () => { const t = archonEditTarget; const item = t.type === 'main' ? archonChapters[t.mi] : t.type === 'sub' ? archonChapters[t.mi].subchapters[t.si] : archonChapters[t.mi].subchapters[t.si].quests[t.qi]; item.title = grid.querySelector('#archonEditTitle').value.trim() || 'Sans titre'; if (t.type === 'quest') { item.description = grid.querySelector('#archonEditDescription').value; item.content = grid.querySelector('#archonEditContent').value; } if (t.type === 'main' && item.title === 'Introduction') item.comments = parseArchonCommentsFromEditor(grid.querySelector('#archonEditComments')?.value || ''); else if (t.type === 'main') delete item.comments; archonEditTarget = null; await saveArchonChapters(); renderArchonQuests(grid); }); }
 }
 
 function normalizeArtifactSetName(value) {
@@ -3630,7 +3630,7 @@ function render() {
     if (currentTab === 'admin' && !isAdminMode()) currentTab = 'characters';
     const controls = document.getElementById('controlsContainer');
     if (controls) controls.style.display = (currentTab === 'admin') ? 'none' : 'flex';
-    
+
     grid.innerHTML = '';
 
     // --- VUE ADMINISTRATEUR ---
@@ -3716,7 +3716,7 @@ function render() {
             } else {
                 card.style.display = 'block';
             }
-            
+
             const elementValue = getCharacterElement(item);
             card.innerHTML = `
                 <div class="media-container">
@@ -3730,7 +3730,7 @@ function render() {
                 </div>
             `;
             card.addEventListener('click', () => openDetails(item, 'characters'));
-        } 
+        }
         else if (currentTab === 'weapons') {
             if (!item.name || item.name === 'Non renseigné') {
                 card.style.display = 'none';
@@ -3750,15 +3750,15 @@ function render() {
                 </div>
             `;
             card.addEventListener('click', () => openDetails(item, 'weapons'));
-        } 
+        }
         else if (currentTab === 'talents') {
-            const hasTalents = (item.normale && item.normale !== 'Non renseigné') || 
-                               (item.compétence && item.compétence !== 'Non renseigné') || 
-                               (item.ultime && item.ultime !== 'Non renseigné');
-            
+            const hasTalents = (item.normale && item.normale !== 'Non renseigné') ||
+                (item.compétence && item.compétence !== 'Non renseigné') ||
+                (item.ultime && item.ultime !== 'Non renseigné');
+
             if (!hasTalents) {
                 card.style.display = 'none';
-                return; 
+                return;
             } else {
                 card.style.display = 'block';
             }
@@ -3771,7 +3771,7 @@ function render() {
                 </div>
                 <h3 style="font-size:1.2rem; margin:10px 0 5px 0; color: var(--primary-color);">${escapeHtml(item.name || '')}</h3>
             `;
-            
+
             if (item.normale && item.normale !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
@@ -3780,7 +3780,7 @@ function render() {
                     </div>
                 `;
             }
-            
+
             if (item.compétence && item.compétence !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
@@ -3790,7 +3790,7 @@ function render() {
                     </div>
                 `;
             }
-            
+
             if (item.ultime && item.ultime !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
@@ -3818,7 +3818,7 @@ function render() {
                     </div>
                 `;
             }
-            
+
             if (item.passive1 && item.passive1 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
@@ -3852,7 +3852,7 @@ function render() {
 
         else if (currentTab === 'constellations') {
             const hasConstellations = item.c1 && item.c1 !== 'Non renseigné';
-            
+
             if (!hasConstellations) {
                 card.style.display = 'none';
                 return;
@@ -3868,7 +3868,7 @@ function render() {
                 </div>
                 <h3 style="font-size:1.2rem; margin:10px 0 5px 0; color: var(--primary-color);">${escapeHtml(item.name || '')}</h3>
             `;
-            
+
             if (item.c1 && item.c1 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
@@ -3877,7 +3877,7 @@ function render() {
                     </div>
                 `;
             }
-            
+
             if (item.c2 && item.c2 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
@@ -3886,7 +3886,7 @@ function render() {
                     </div>
                 `;
             }
-            
+
             if (item.c3 && item.c3 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
@@ -3913,7 +3913,7 @@ function render() {
                     </div>
                 `;
             }
-            
+
             if (item.c6 && item.c6 !== 'Non renseigné') {
                 cardHTML += `
                     <div class="talent-box">
@@ -3946,7 +3946,7 @@ function render() {
                 </div>
             `;
             card.addEventListener('click', () => openDetails(item, 'artifacts'));
-        } 
+        }
         grid.appendChild(card);
     });
 }
@@ -4040,9 +4040,9 @@ function resetFilters() {
     if (searchBox) searchBox.value = '';
 
     document.querySelectorAll('.filter-btn').forEach(btn => {
-        if (btn.getAttribute('data-element') === 'all' || 
-            btn.getAttribute('data-weapon-type') === 'all' || 
-            btn.getAttribute('data-artifact-type') === 'all' || 
+        if (btn.getAttribute('data-element') === 'all' ||
+            btn.getAttribute('data-weapon-type') === 'all' ||
+            btn.getAttribute('data-artifact-type') === 'all' ||
             btn.getAttribute('data-rarity') === 'all') {
             btn.classList.add('active');
         } else {
@@ -4058,7 +4058,7 @@ function setupControls() {
             e.target.classList.add('active');
             currentTab = e.target.getAttribute('data-tab');
             window.scrollTo({ top: 0 });   // on revient en haut (bandeau de publication, nouvel élément…)
-            
+
             const elemFilters = document.getElementById('elementFilters');
             const weaponFilters = document.getElementById('weaponTypeFilters');
             const artFilters = document.getElementById('ArtifactFilter');
@@ -4067,7 +4067,7 @@ function setupControls() {
             if (currentTab === 'characters' || currentTab === 'talents' || currentTab === 'constellations') {
                 if (elemFilters) elemFilters.style.display = 'flex';
                 if (weaponFilters) weaponFilters.style.display = (currentTab === 'characters') ? 'flex' : 'none';
-                if (artFilters) artFilters.style.display = 'none';    
+                if (artFilters) artFilters.style.display = 'none';
             } else if (currentTab === 'weapons') {
                 if (elemFilters) elemFilters.style.display = 'none';
                 if (weaponFilters) weaponFilters.style.display = 'flex';
@@ -4084,7 +4084,7 @@ function setupControls() {
                 if (elemFilters) elemFilters.style.display = 'none';
                 if (weaponFilters) weaponFilters.style.display = 'none';
                 if (artFilters) artFilters.style.display = 'none';
-            }                    
+            }
 
             if (btnRarity3) {
                 if (currentTab === 'weapons') {
@@ -4093,7 +4093,7 @@ function setupControls() {
                     btnRarity3.style.display = 'none';
                 }
             }
-            
+
             resetFilters();
             render();
         });
