@@ -2874,6 +2874,65 @@ function isLikelyActionObjective(line) {
     // -vous : Échappez-vous, mmontrez-vous...
     return /(?:ez|ons|-vous)$/.test(firstWord);
 }
+
+function validateArchonImport(data) {
+    if (!Array.isArray(data)) return false;
+
+    const isText = value => typeof value === 'string';
+
+    const isValidQuest = quest => {
+        if (!quest || typeof quest !== 'object' || Array.isArray(quest)) return false;
+        if (!isText(quest.title) || !quest.title.trim()) return false;
+
+        if (quest.description !== undefined && !isText(quest.description)) return false;
+        if (quest.content !== undefined && !isText(quest.content)) return false;
+
+        return true;
+    };
+
+    const isValidSubchapter = sub => {
+        if (!sub || typeof sub !== 'object' || Array.isArray(sub)) return false;
+        if (!isText(sub.title) || !sub.title.trim()) return false;
+        if (!Array.isArray(sub.quests)) return false;
+        if (!sub.quests.every(isValidQuest)) return false;
+
+        return true;
+    };
+
+    // Ancien format : liste directe de sous-chapitres
+    if (data[0] && !Object.prototype.hasOwnProperty.call(data[0], 'subchapters')) {
+        return data.every(sub => {
+            if (!isValidSubchapter(sub)) return false;
+            if (sub.region !== undefined && !isText(sub.region)) return false;
+
+            if (sub.comments !== undefined && !Array.isArray(sub.comments)) return false;
+
+            return true;
+        });
+    }
+
+    // Nouveau format : chapitres principaux
+    return data.every(main => {
+        if (!main || typeof main !== 'object' || Array.isArray(main)) return false;
+        if (!isText(main.title) || !main.title.trim()) return false;
+        if (!Array.isArray(main.subchapters)) return false;
+        if (!main.subchapters.every(isValidSubchapter)) return false;
+
+        if (main.comments !== undefined) {
+            if (!Array.isArray(main.comments)) return false;
+
+            if (!main.comments.every(note =>
+                note &&
+                typeof note === 'object' &&
+                !Array.isArray(note) &&
+                (note.anchor === undefined || isText(note.anchor)) &&
+                isText(note.text)
+            )) return false;
+        }
+
+        return true;
+    });
+}
 function renderArchonContent(content) {
     const lines = String(content || '').split('\n');
     const html = [];
@@ -3001,9 +3060,212 @@ function renderArchonQuests(grid) {
     if(addChapterBtn) addChapterBtn.addEventListener('click',()=>{const mi=archonChapters.length;archonChapters.push({id:'main-'+Date.now(),title:'Nouveau chapitre',subchapters:[]});archonEditTarget={type:'main',mi};renderArchonQuests(grid);});
     grid.querySelector('#archonExport').addEventListener('click',exportArchonChapters);
     const downloadDataBtn=grid.querySelector('#archonDownloadData'); if(downloadDataBtn) downloadDataBtn.addEventListener('click',()=>{try{if(!HAS_SOURCE)throw new Error('Source data.js indisponible');downloadDataJs();showToast('✅ data.js téléchargé avec les dernières modifications.',false,6000);}catch(e){showToast('❌ Erreur : '+e.message,true,6000);}});
-    const importBtn=grid.querySelector('#archonImportBtn'), importFile=grid.querySelector('#archonImportFile');
-    if(importBtn&&importFile) importBtn.addEventListener('click',()=>importFile.click());
-    if(importFile) importFile.addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(!Array.isArray(parsed))throw new Error('format');if(!confirm('Remplacer toutes les quêtes actuelles par le contenu de ce fichier ?'))return;archonChapters=parsed;if(archonChapters[0]&&!archonChapters[0].subchapters){const old=archonChapters;archonChapters=[];old.forEach(sub=>{const title=sub.id==='chapter-introduction'?'Introduction':(sub.region||'Autres chapitres');let main=archonChapters.find(x=>x.title===title);if(!main){main={id:'main-'+Date.now()+'-'+archonChapters.length,title,subchapters:[]};archonChapters.push(main);}if(title==='Introduction'&&sub.comments)main.comments=sub.comments;delete sub.region;delete sub.comments;main.subchapters.push(sub);});}archonEditTarget=null;await saveArchonChapters();renderArchonQuests(grid);}catch(err){showToast('❌ Fichier JSON invalide ou incompatible.',true,5000);}});
+const importBtn = grid.querySelector('#archonImportBtn');
+const importFile = grid.querySelector('#archonImportFile');
+
+if (importBtn && importFile) {
+    importBtn.addEventListener('click', () => importFile.click());
+}
+if (importFile) importFile.addEventListener('change', async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const isObject = value =>
+        value !== null && typeof value === 'object' && !Array.isArray(value);
+
+    const has = (obj, key) =>
+        Object.prototype.hasOwnProperty.call(obj, key);
+
+    const checkString = (obj, key, path, required = false) => {
+        if (required && (typeof obj[key] !== 'string' || !obj[key].trim())) {
+            throw new Error(`${path} : le champ « ${key} » est manquant ou vide.`);
+        }
+        if (obj[key] !== undefined && typeof obj[key] !== 'string') {
+            throw new Error(`${path} : le champ « ${key} » doit être du texte.`);
+        }
+    };
+
+    const validateComments = (comments, path) => {
+        if (!Array.isArray(comments)) {
+            throw new Error(`${path} : les commentaires doivent être un tableau.`);
+        }
+
+        comments.forEach((note, i) => {
+            const p = `${path}, commentaire ${i + 1}`;
+            if (!isObject(note)) throw new Error(`${p} : format incorrect.`);
+            checkString(note, 'anchor', p);
+            checkString(note, 'text', p, true);
+        });
+    };
+
+    const validateDialogueNode = (node, path, depth = 0) => {
+        if (!isObject(node)) {
+            throw new Error(`${path} : le dialogue doit être un objet.`);
+        }
+        if (depth > 40) {
+            throw new Error(`${path} : le dialogue comporte trop de niveaux.`);
+        }
+
+        checkString(node, 'speaker', path);
+        checkString(node, 'text', path);
+
+        if (node.choices !== undefined) {
+            if (!Array.isArray(node.choices)) {
+                throw new Error(`${path} : les choix doivent être un tableau.`);
+            }
+
+            node.choices.forEach((choice, i) => {
+                const p = `${path}, choix ${i + 1}`;
+                if (!isObject(choice)) {
+                    throw new Error(`${p} : format incorrect.`);
+                }
+                checkString(choice, 'label', p);
+
+                if (choice.next !== undefined) {
+                    validateDialogueNode(choice.next, `${p}, suite`, depth + 1);
+                }
+            });
+        }
+    };
+
+    const validateQuest = (quest, path) => {
+        if (!isObject(quest)) {
+            throw new Error(`${path} : la quête doit être un objet.`);
+        }
+
+        checkString(quest, 'id', path);
+        checkString(quest, 'title', path, true);
+        checkString(quest, 'description', path);
+        checkString(quest, 'content', path);
+
+        if (quest.dialogueTree !== undefined) {
+            validateDialogueNode(quest.dialogueTree, `${path}, dialogue interactif`);
+        }
+    };
+
+    const validateSubchapter = (sub, path, legacy = false) => {
+        if (!isObject(sub)) {
+            throw new Error(`${path} : le sous-chapitre doit être un objet.`);
+        }
+
+        checkString(sub, 'id', path);
+        checkString(sub, 'title', path, true);
+        checkString(sub, 'description', path);
+
+        if (legacy) checkString(sub, 'region', path);
+
+        if (!Array.isArray(sub.quests)) {
+            throw new Error(`${path} : la liste des quêtes est manquante ou invalide.`);
+        }
+
+        sub.quests.forEach((quest, i) =>
+            validateQuest(quest, `${path}, quête ${i + 1}`)
+        );
+
+        if (sub.comments !== undefined) {
+            validateComments(sub.comments, `${path}, commentaires`);
+        }
+    };
+
+    const validateMainChapter = (main, i) => {
+        const path = `Chapitre principal ${i + 1}`;
+
+        if (!isObject(main)) {
+            throw new Error(`${path} : format incorrect.`);
+        }
+
+        checkString(main, 'id', path);
+        checkString(main, 'title', path, true);
+
+        if (!Array.isArray(main.subchapters)) {
+            throw new Error(`${path} : la liste des sous-chapitres est manquante ou invalide.`);
+        }
+
+        main.subchapters.forEach((sub, j) =>
+            validateSubchapter(sub, `${path}, sous-chapitre ${j + 1}`)
+        );
+
+        if (main.comments !== undefined) {
+            validateComments(main.comments, `${path}, commentaires`);
+        }
+    };
+
+    try {
+        const parsed = JSON.parse(await file.text());
+
+        if (!Array.isArray(parsed)) {
+            throw new Error('Le fichier doit contenir un tableau de chapitres.');
+        }
+
+        // Détection de l'ancien format.
+        const isLegacy = parsed.length > 0 &&
+            !has(parsed[0] || {}, 'subchapters');
+
+        if (isLegacy) {
+            parsed.forEach((sub, i) =>
+                validateSubchapter(sub, `Ancien format, élément ${i + 1}`, true)
+            );
+        } else {
+            parsed.forEach(validateMainChapter);
+        }
+
+        // Conversion de l'ancien format, uniquement après validation.
+        let importedChapters = parsed;
+
+        if (isLegacy) {
+            importedChapters = [];
+
+            parsed.forEach(sub => {
+                const title = sub.id === 'chapter-introduction'
+                    ? 'Introduction'
+                    : (sub.region || 'Autres chapitres');
+
+                let main = importedChapters.find(chapter => chapter.title === title);
+
+                if (!main) {
+                    main = {
+                        id: 'main-' + Date.now() + '-' + importedChapters.length,
+                        title,
+                        subchapters: []
+                    };
+                    importedChapters.push(main);
+                }
+
+                if (title === 'Introduction' && sub.comments) {
+                    main.comments = sub.comments;
+                }
+
+                const migratedSub = { ...sub };
+                delete migratedSub.region;
+                delete migratedSub.comments;
+
+                main.subchapters.push(migratedSub);
+            });
+        }
+
+        if (!confirm('Remplacer toutes les quêtes actuelles par le contenu de ce fichier ?')) {
+            return;
+        }
+
+        // Les données actuelles ne sont remplacées qu'après validation complète.
+        archonChapters = importedChapters;
+        archonEditTarget = null;
+
+        await saveArchonChapters();
+        renderArchonQuests(grid);
+
+    } catch (err) {
+        console.error('Erreur lors de l’import des quêtes :', err);
+        showToast(
+            '❌ Import refusé : ' + err.message,
+            true,
+            8000
+        );
+    } finally {
+        importFile.value = '';
+    }
+});
+
     grid.querySelectorAll('[data-sub-add]').forEach(b=>b.addEventListener('click',()=>{const mi=+b.dataset.subAdd;collapsedArchonMainChapters.delete(String(archonChapters[mi].id || `main-${mi}`));const si=archonChapters[mi].subchapters.length;archonChapters[mi].subchapters.push({id:'sub-'+Date.now(),title:'Nouveau sous-chapitre',quests:[]});archonEditTarget={type:'sub',mi,si};renderArchonQuests(grid);}));
     grid.querySelectorAll('[data-main-edit]').forEach(b=>b.addEventListener('click',()=>{const mi=+b.dataset.mainEdit;collapsedArchonMainChapters.delete(String(archonChapters[mi].id || `main-${mi}`));archonEditTarget={type:'main',mi};renderArchonQuests(grid);}));
     
