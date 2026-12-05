@@ -1230,7 +1230,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397425531",
                 "title": "Chant de l'astre de la nuit - Acte 10 : Vérité du Purana",
                 "quests": []
-            },
+            }
         ]
     },
     {
