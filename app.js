@@ -450,9 +450,12 @@ function sanitizeHtml(html) {
                     attributes += ' class="kw"';
                 }
 
-                const color = child.style.color;
-                if (/^#[0-9a-f]{3,8}$/i.test(color)) {
-                    attributes += ` style="color:${color}"`;
+                const colorMatch = (child.getAttribute('style') || '').match(
+                    /(?:^|;)\s*color\s*:\s*(#[0-9a-f]{3,8})\s*(?:;|$)/i
+                );
+
+                if (colorMatch) {
+                    attributes += ` style="color:${colorMatch[1]}"`;
                 }
             }
 
@@ -1229,10 +1232,23 @@ function base64ToUtf8(base64) {
 }
 
 function githubErrorMessage(status, json) {
-    if (status === 401) return 'jeton refusé (invalide ou expiré).';
-    if (status === 403) return 'accès refusé : le jeton n\'a pas la permission « Contents : Read and write » sur ce dépôt (ou limite de requêtes atteinte).';
-    if (status === 404) return 'dépôt, branche ou fichier introuvable (vérifiez le nom du dépôt, la branche et le chemin), ou le jeton n\'a pas accès à ce dépôt.';
-    return `erreur GitHub ${status}${json && json.message ? ' : ' + json.message : ''}.`;
+    const details = json && json.message
+        ? ` Détail : ${json.message}`
+        : '';
+
+    if (status === 401) {
+        return `Jeton refusé (invalide ou expiré).${details}`;
+    }
+
+    if (status === 403) {
+        return `Accès refusé : le jeton n'a pas la permission « Contents : Read and write » sur ce dépôt (ou limite de requêtes atteinte).${details}`;
+    }
+
+    if (status === 404) {
+        return `Dépôt, branche ou fichier introuvable, ou le jeton n'a pas accès à ce dépôt.${details}`;
+    }
+
+    return `Erreur GitHub ${status}${details}`;
 }
 
 async function githubFetch(settings, method, body, raw = false) {
@@ -1270,8 +1286,21 @@ async function githubFetch(settings, method, body, raw = false) {
     }
 
     if (raw) {
-        const text = res.ok ? await res.text() : '';
-        return { ok: res.ok, status: res.status, text };
+        const responseText = await res.text();
+        let json = null;
+
+        if (!res.ok) {
+            try {
+                json = JSON.parse(responseText);
+            } catch (e) {}
+        }
+
+        return {
+            ok: res.ok,
+            status: res.status,
+            text: res.ok ? responseText : '',
+            json
+        };
     }
 
     let json = null;
@@ -1286,13 +1315,18 @@ async function githubFetch(settings, method, body, raw = false) {
 async function githubGetFile(settings) {
     const res = await githubFetch(settings, 'GET');
     if (!res.ok) throw new Error(githubErrorMessage(res.status, res.json));
-    const info = res.json || {};
+    if (
+        typeof info.sha !== 'string' ||
+        !/^[a-f0-9]{40}$/i.test(info.sha)
+    ) {
+        throw new Error('GitHub n’a pas fourni un SHA valide pour le fichier.');
+    }
     let text;
     if (info.content && info.encoding === 'base64') {
         text = base64ToUtf8(info.content);
     } else {
         const rawRes = await githubFetch(settings, 'GET', null, true);   // fichier > 1 Mo : contenu brut
-        if (!rawRes.ok) throw new Error(githubErrorMessage(rawRes.status, null));
+        if (!rawRes.ok) throw new Error(githubErrorMessage(rawRes.status, rawRes.json));
         text = rawRes.text;
     }
     return { text, sha: info.sha };
