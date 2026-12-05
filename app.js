@@ -400,7 +400,6 @@ let currentTab = 'characters';
 let currentElementFilter = 'all';
 let currentWeaponTypeFilter = 'all';
 let currentRarityFilter = 'all';
-let currentArtifactFilter = 'all';
 let alphaDirection = 'asc';
 
 function escapeHtml(text) {
@@ -3646,9 +3645,7 @@ function render() {
     if (currentTab === 'artifacts') {
         grid.classList.remove('talents-view');
         const rarityFilters = document.getElementById('rarityFilters');
-        const artifactFilters = document.getElementById('ArtifactFilter');
         if (rarityFilters) rarityFilters.style.display = 'none';
-        if (artifactFilters) artifactFilters.style.display = 'none';
         renderArtifactSets(grid);
         return;
     }
@@ -3692,10 +3689,6 @@ function render() {
 
     if (currentTab === 'characters' && currentWeaponTypeFilter !== 'all') {
         filtered = filtered.filter(char => char.weapon === currentWeaponTypeFilter);
-    }
-
-    if (currentTab === 'artifacts' && currentArtifactFilter !== 'all') {
-        filtered = filtered.filter(artifact => artifact.type === currentArtifactFilter);
     }
 
     filtered.sort((a, b) => {
@@ -4035,14 +4028,12 @@ function resetFilters() {
     currentElementFilter = 'all';
     currentWeaponTypeFilter = 'all';
     currentRarityFilter = 'all';
-    currentArtifactFilter = 'all';
     const searchBox = document.getElementById('searchBox') || document.getElementById('searchInput');
     if (searchBox) searchBox.value = '';
 
     document.querySelectorAll('.filter-btn').forEach(btn => {
         if (btn.getAttribute('data-element') === 'all' ||
             btn.getAttribute('data-weapon-type') === 'all' ||
-            btn.getAttribute('data-artifact-type') === 'all' ||
             btn.getAttribute('data-rarity') === 'all') {
             btn.classList.add('active');
         } else {
@@ -4061,29 +4052,23 @@ function setupControls() {
 
             const elemFilters = document.getElementById('elementFilters');
             const weaponFilters = document.getElementById('weaponTypeFilters');
-            const artFilters = document.getElementById('ArtifactFilter');
             const btnRarity3 = document.getElementById('btnRarity3');
 
             if (currentTab === 'characters' || currentTab === 'talents' || currentTab === 'constellations') {
                 if (elemFilters) elemFilters.style.display = 'flex';
                 if (weaponFilters) weaponFilters.style.display = (currentTab === 'characters') ? 'flex' : 'none';
-                if (artFilters) artFilters.style.display = 'none';
             } else if (currentTab === 'weapons') {
                 if (elemFilters) elemFilters.style.display = 'none';
                 if (weaponFilters) weaponFilters.style.display = 'flex';
-                if (artFilters) artFilters.style.display = 'none';
             } else if (currentTab === 'artifacts') {
                 if (elemFilters) elemFilters.style.display = 'none';
                 if (weaponFilters) weaponFilters.style.display = 'none';
-                if (artFilters) artFilters.style.display = 'flex';
             } else if (currentTab === 'admin' || currentTab === 'archonQuests') {
                 if (elemFilters) elemFilters.style.display = 'none';
                 if (weaponFilters) weaponFilters.style.display = 'none';
-                if (artFilters) artFilters.style.display = 'none';
             } else {
                 if (elemFilters) elemFilters.style.display = 'none';
                 if (weaponFilters) weaponFilters.style.display = 'none';
-                if (artFilters) artFilters.style.display = 'none';
             }
 
             if (btnRarity3) {
@@ -4139,15 +4124,6 @@ function setupControls() {
             document.querySelectorAll('#weaponTypeFilters .filter-btn').forEach(b => b.classList.remove('active'));
             e.target.classList.add('active');
             currentWeaponTypeFilter = e.target.getAttribute('data-weapon-type');
-            render();
-        });
-    });
-
-    document.querySelectorAll('#ArtifactFilter .filter-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            document.querySelectorAll('#ArtifactFilter .filter-btn').forEach(b => b.classList.remove('active'));
-            e.target.classList.add('active');
-            currentArtifactFilter = e.target.getAttribute('data-artifact-type');
             render();
         });
     });
