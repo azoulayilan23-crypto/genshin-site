@@ -281,7 +281,7 @@ async function loginAdmin() {
                 id="adminLoginPassword"
                 type="password"
                 placeholder="Mot de passe"
-                autocomplete="current-password"
+                autocomplete="new-password"
                 style="
                     box-sizing: border-box;
                     width: 100%;
