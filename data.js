@@ -720,7 +720,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                     {
                         "id": "quest-introduction",
                         "title": "Sur les traces du nomade",
-                        "description": "Une divinité a emmené loin de vous votre soeur, pour vous plonger ensuite dans un profond sommeil. À votre réveil, vous errez, solitaire, avant de faire la rencontre d'une sympathique créature nommée Paimon (qu'on a pécher 2 mois après notre réveil). Ainsi débute votre périple à travers le continent Teyvat...",
+                        "description": "Une divinité a emmené lo in de vous votre soeur, pour vous plonger ensuite dans un profond sommeil. À votre réveil, vous errez, solitaire, avant de faire la rencontre d'une sympathique créature nommée Paimon (qu'on a pécher 2 mois après notre réveil). Ainsi débute votre périple à travers le continent Teyvat...",
                         "content": "Allez voir Paimon.\nSuivez Paimon.\nDébloquez le point de téléportation.\nAllez au pied de la falaise.\nEscaladez le sommet de la paroi rocheuse."
                     }
                 ]
@@ -1231,7 +1231,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1796397425531",
                 "title": "Chant de l'astre de la nuit - Acte 10 : Vérité du Purana",
                 "quests": []
-            },
+            }
         ]
     },
     {
