@@ -3148,6 +3148,19 @@ function renderArchonContent(content) {
                 } else if (value) {
                     const activeLevel = activeNodesByLevel[activeNodesByLevel.length - 1] || [tree];
                     const responseParts = rawChoiceLine.split(' / ').map(part => part.trim());
+                    // Quand une même personne répond différemment selon le choix,
+                    // son nom écrit sur la première réponse s'applique aussi aux suivantes
+                    // qui ne répètent pas explicitement le locuteur.
+                    let inheritedResponseSpeaker = '';
+                    const normalizedResponseParts = responseParts.map(part => {
+                        if (!part) return '';
+                        const speakerMatch = part.match(/^([^:：]{1,35}?)\\s*[：:]\\s*(.*)$/);
+                        if (speakerMatch) {
+                            inheritedResponseSpeaker = speakerMatch[1].trim();
+                            return part;
+                        }
+                        return inheritedResponseSpeaker ? `${inheritedResponseSpeaker} : ${part}` : part;
+                    });
                     const activeGroupSize = choiceGroupSizes[activeNodesByLevel.length - 1] || activeLevel.length;
                     const hasIndividualChoiceResponses =
                         activeLevel.length > 1 &&
@@ -3159,7 +3172,7 @@ function renderArchonContent(content) {
                         // Les cellules vides sont conservées pour ne pas décaler les réponses.
                         // L'association est répétée dans chaque groupe frère sous un parent différent.
                         activeLevel.forEach((node, index) => {
-                            const response = responseParts[index % activeGroupSize];
+                            const response = normalizedResponseParts[index % activeGroupSize];
                             if (response) node.text += (node.text ? '\n' : '') + response;
                         });
                     } else {
