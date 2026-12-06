@@ -3400,7 +3400,7 @@ function renderArchonDialogueNode(node) {
             </div>`;
         })()
         : '';
-    return `<>${line}${choices}</>`.replace(/^<>|<\/>$/g, '') || `${line}${choices}`;
+    return `${line}${choices}`;
 }
 function renderArchonDialogueTree(tree) {
     if (!tree || typeof tree !== 'object') return '';
