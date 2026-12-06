@@ -1917,3 +1917,20 @@ d'une colonne de la grille des cartes classiques. */
 .archon-nested-choice-picker .archon-text-choice-result {
     margin-top: 2px;
 }
+
+
+/* Espacement des répliques dans les dialogues hiérarchiques */
+.archon-dialogue-choice-result {
+    margin: 14px 0 4px;
+    padding: 2px 0;
+}
+.archon-dialogue-choice-result .archon-dialogue-line {
+    margin: 0 0 14px;
+    line-height: 1.8;
+}
+.archon-dialogue-choice-result .archon-dialogue-choice-picker {
+    margin: 12px 0 16px;
+}
+.archon-dialogue-choice-label {
+    display: inline;
+}
