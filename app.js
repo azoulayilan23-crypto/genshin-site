@@ -3080,28 +3080,34 @@ function renderArchonContent(content) {
     for (let i = 0;i < lines.length;) {
         const normalizedLine = lines[i].replace(/[\u00a0\u202f]/g, ' ').trim();
 
-        // Nouveau format hiérarchique : un ou plusieurs « / » en début de ligne
-        // désignent un choix. Les lignes suivantes sont sa réponse jusqu'au prochain choix.
-        // Un niveau supplémentaire crée des choix à l'intérieur de la réponse précédente.
+        // Format hiérarchique : / choix principal, // sous-choix, etc.
+        // Si le marqueur contient « Personnage : réplique », le bouton ne garde
+        // que la réplique et la phrase complète est affichée dans le dialogue choisi.
         if (/^\/{1,}\s+\S/.test(normalizedLine)) {
             const tree = { text: '', choices: [] };
             const stack = [tree];
-            let activeNode = tree;
             for (let j = i; j < lines.length; j++) {
                 const value = String(lines[j] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
-                const marker = value.match(/^\s*(\/{1,})\s+(.+?)\s*$/);
+                const marker = value.match(/^(\/{1,})\s+(.+?)\s*$/);
                 if (marker) {
                     const level = Math.min(marker[1].length, stack.length);
                     const parent = stack[level - 1] || tree;
-                    const choice = { label: marker[2].trim(), next: { text: '', choices: [] } };
+                    const rawLabel = marker[2].trim();
+                    const speakerMatch = rawLabel.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
+                    const label = speakerMatch ? speakerMatch[2].trim() : rawLabel;
+                    const choice = { label, next: { text: '', choices: [] } };
+                    if (speakerMatch && label) {
+                        choice.next.text = speakerMatch[1].trim() + ' : ' + label;
+                    }
                     parent.choices.push(choice);
                     stack.length = level;
                     stack[level] = choice.next;
-                    activeNode = choice.next;
                 } else if (value) {
+                    const activeNode = stack[stack.length - 1] || tree;
                     activeNode.text += (activeNode.text ? '\n' : '') + value;
-                } else if (activeNode.text) {
-                    activeNode.text += '\n';
+                } else {
+                    const activeNode = stack[stack.length - 1] || tree;
+                    if (activeNode.text && !activeNode.text.endsWith('\n')) activeNode.text += '\n';
                 }
             }
             i = lines.length;
@@ -3366,7 +3372,7 @@ function renderArchonContent(content) {
 }
 
 function renderArchonSpeakerText(value, paragraphClass = 'archon-dialogue-line') {
-    const match = String(value || '').match(/^([^:：]{1,35}?)\\s*[：:]\\s*(.*)$/);
+    const match = String(value || '').match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
     if (!match) return `<p class="${paragraphClass}">${escapeHtml(value)}</p>`;
     return `<p class="${paragraphClass}"><strong class="archon-dialogue-speaker">${escapeHtml(match[1].trim())} :</strong> ${escapeHtml(match[2])}</p>`;
 }
@@ -3376,7 +3382,9 @@ function renderArchonChoiceLabel(value) {
 }
 function renderArchonDialogueNode(node) {
     if (!node || typeof node !== 'object') return '';
-    const line = node.text ? String(node.text).split(/\\r?\\n/).map(value => renderArchonSpeakerText(value)).join('') : '';
+    const line = node.text
+        ? String(node.text).split(/\r?\n/).filter(value => value.trim()).map(value => renderArchonSpeakerText(value)).join('')
+        : '';
     const choices = Array.isArray(node.choices) && node.choices.length
         ? (() => {
             const first = node.choices[0];
@@ -3392,7 +3400,7 @@ function renderArchonDialogueNode(node) {
             </div>`;
         })()
         : '';
-    return `${line}${choices}`;
+    return `<>${line}${choices}</>`.replace(/^<>|<\/>$/g, '') || `${line}${choices}`;
 }
 function renderArchonDialogueTree(tree) {
     if (!tree || typeof tree !== 'object') return '';
