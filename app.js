@@ -3090,39 +3090,8 @@ function renderArchonContent(content) {
                 const match = String(value || '').match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
                 return match ? { speaker: match[1].trim(), text: match[2].trim() } : { speaker: '', text: String(value || '').trim() };
             };
-            const initialChoiceCount = group[0].length;
-            const nestedRowIndex = initialChoiceCount === 2
-                ? group.findIndex((row, index) => index > 0 && row.length > initialChoiceCount)
-                : -1;
-            let nestedChoices = null;
-
-            // Dans le format actuel, une troisième colonne apparue plus loin
-            // signale un second choix dans la deuxième branche.
-            if (nestedRowIndex > 0) {
-                const nestedRow = group[nestedRowIndex];
-                const nestedLabels = nestedRow.slice(1).map(value => splitSpeaker(value).text);
-                if (nestedLabels.length > 1 && nestedLabels.every(Boolean)) {
-                    nestedChoices = {
-                        firstBranch: group.slice(1).map(row => row[0] || '').filter(Boolean),
-                        secondBranch: group.slice(1, nestedRowIndex).map(row => {
-                            const value = row[1] || '';
-                            if (!value || /^([^:：]{1,35}?)\s*[：:]/.test(value)) return value;
-                            const parentSpeaker = String(row[0] || '').match(/^([^:：]{1,35}?)\s*[：:]/);
-                            return parentSpeaker ? `${parentSpeaker[1].trim()} : ${value}` : value;
-                        }).filter(Boolean),
-                        nestedLabels,
-                        nestedResponses: nestedLabels.map((_, choiceIndex) => {
-                            const responseRow = group[nestedRowIndex + 1 + choiceIndex];
-                            return responseRow ? responseRow.slice(1).filter(Boolean) : [];
-                        })
-                    };
-                }
-            }
-
             const labels = group[0].map(value => splitSpeaker(value).text);
-            const choiceData = nestedChoices || group;
-            const nestedAttribute = nestedChoices ? ' data-text-choice-nested' : '';
-            html.push(`<section class="archon-text-choice-group" data-text-choice-group${nestedAttribute}><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${labels.map((label, index) => `<button type="button" class="archon-dialogue-choice" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`).join('')}</div><div class="archon-text-choice-result" hidden></div><script type="application/json" class="archon-text-choice-data">${JSON.stringify(choiceData).replace(/</g, '\\u003c')}</script></section>`);
+            html.push(`<section class="archon-text-choice-group" data-text-choice-group><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${labels.map((label, index) => `<button type="button" class="archon-dialogue-choice" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`).join('')}</div><div class="archon-text-choice-result" hidden></div><script type="application/json" class="archon-text-choice-data">${JSON.stringify(group).replace(/</g, '\\u003c')}</script></section>`);
             continue;
         }
         const remembranceMatch = normalizedLine.match(/^REMEMBRANCE\s*:\s*(.*)$/i);
@@ -3238,7 +3207,7 @@ function renderArchonQuests(grid) {
             editor = `<section class="archon-editor">
                 <h2>${isMain ? 'Modifier le chapitre principal' : isSub ? 'Modifier le sous-chapitre' : 'Modifier la quête'}</h2>
                 <label>Titre<input id="archonEditTitle" type="text" value="${escapeHtml(item.title || '')}" maxlength="180"></label>
-                ${t.type === 'quest' ? `<label>Description de la quête<textarea id="archonEditDescription" rows="3">${escapeHtml(item.description || '')}</textarea></label><label>Contenu (objectifs, dialogues, remarques… une ligne par paragraphe)<textarea id="archonEditContent" rows="16">${escapeHtml(item.content || '')}</textarea></label><label>Dialogue interactif (facultatif)<textarea id="archonEditDialogueTree" rows="12" spellcheck="false" placeholder='{"speaker":"Kaeya","text":"Que voulez-vous savoir ?","choices":[{"label":"Une première question","next":{"speaker":"Kaeya","text":"Voici la réponse.","choices":[{"label":"Poser une autre question","next":{"speaker":"Kaeya","text":"Voici une précision supplémentaire."}}]}}]}'>${item.dialogueTree ? escapeHtml(JSON.stringify(item.dialogueTree, null, 4)) : ''}</textarea></label><small class="admin-hint">Pour créer un choix dans un choix, ajoute « next » à ce choix, puis place un nouveau tableau « choices » dans cet objet. Tu peux imbriquer plusieurs niveaux (maximum 40).</small>` : ''}
+                ${t.type === 'quest' ? `<label>Description de la quête<textarea id="archonEditDescription" rows="3">${escapeHtml(item.description || '')}</textarea></label><label>Contenu (objectifs, dialogues, remarques… une ligne par paragraphe)<textarea id="archonEditContent" rows="16">${escapeHtml(item.content || '')}</textarea></label>` : ''}
                 ${isMain && item.title === 'Introduction' ? `<label>Commentaires / annotations de l’introduction (modifiables et extensibles)<textarea id="archonEditComments" rows="8" placeholder="ANCRE : passage concerné&#10;COMMENTAIRE : ton commentaire…">${escapeHtml(formatArchonCommentsForEditor(item.comments))}</textarea><small class="admin-hint">Un bloc par commentaire. Tu peux modifier, supprimer ou en ajouter en séparant les blocs par une ligne vide.</small></label>` : ''}
                 <div class="admin-actions"><button class="admin-btn primary" id="archonEditSave">💾 Enregistrer</button><button class="admin-btn" id="archonEditCancel">Annuler</button></div>
             </section>`;
@@ -3617,67 +3586,72 @@ function renderArchonQuests(grid) {
     grid.querySelectorAll('[data-sub-delete]').forEach(b => { b.addEventListener('click', async () => { const [mi, si] = b.dataset.subDelete.split(':').map(Number); if (await askDeleteConfirmation('Supprimer ce sous-chapitre et toutes ses quêtes ?')) { archonChapters[mi].subchapters.splice(si, 1); archonEditTarget = null; await saveArchonChapters(); renderArchonQuests(grid); } }); });
     grid.querySelectorAll('[data-quest-add]').forEach(b => b.addEventListener('click', () => { const [mi, si] = b.dataset.questAdd.split(':').map(Number); const qs = archonChapters[mi].subchapters[si].quests; qs.push({ id: 'quest-' + Date.now(), title: 'Nouvelle quête', description: '', content: '' }); archonEditTarget = { type: 'quest', mi, si, qi: qs.length - 1 }; renderArchonQuests(grid); }));
     grid.querySelectorAll('[data-quest-open]').forEach(b => b.addEventListener('click', () => { const [mi, si, qi] = b.dataset.questOpen.split(':').map(Number); const q = archonChapters[mi].subchapters[si].quests[qi]; const modal = document.getElementById('detailsModal'), body = document.getElementById('modalBody'); body.innerHTML = `<div class="archon-modal"><p class="archon-kicker">${escapeHtml(archonChapters[mi].title)} · ${escapeHtml(archonChapters[mi].subchapters[si].title)}</p><h2>${escapeHtml(q.title)}</h2>${q.description ? `<p>${escapeHtml(q.description)}</p>` : ''}<div class="archon-content">${renderArchonContent(q.content || '')}</div>${q.dialogueTree ? renderArchonDialogueTree(q.dialogueTree) : ''}</div>`; modal.querySelectorAll('[data-text-choice-group]').forEach(group => {
-            const data = group.querySelector('.archon-text-choice-data');
-            let variants = [];
-            try { variants = JSON.parse(data.textContent || '[]'); } catch (e) {}
-            const formatLines = lines => lines.map(value => {
-                const raw = String(value || '').replace(/[\u00a0\u202f]/g, ' ').trim();
-                const parsed = raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
-                const speaker = parsed ? parsed[1].trim() : '';
-                const dialogue = parsed ? parsed[2].trim() : raw;
-                if (!dialogue) return '';
-                return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`;
-            }).join('');
+                const data = group.querySelector('.archon-text-choice-data');
+                let variants = [];
+                try { variants = JSON.parse(data.textContent || '[]'); } catch (e) {}
 
-            if (group.hasAttribute('data-text-choice-nested')) {
+                const renderDialogueLine = raw => {
+                    const value = String(raw || '').replace(/[\u00a0\u202f]/g, ' ').trim();
+                    if (!value) return '';
+                    const parsed = value.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
+                    const speaker = parsed ? parsed[1].trim() : '';
+                    const dialogue = parsed ? parsed[2].trim() : value;
+                    if (!dialogue) return '';
+                    return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`;
+                };
+
                 group.querySelectorAll('[data-text-choice]').forEach(button => button.addEventListener('click', () => {
                     const index = Number(button.dataset.textChoice);
                     const result = group.querySelector('.archon-text-choice-result');
                     const prompt = group.querySelector('.archon-text-choice-prompt');
                     const choices = group.querySelector('.archon-dialogue-choices');
-                    result.hidden = false;
-                    prompt.textContent = 'Votre réponse :';
-                    choices.hidden = true;
+                    const rootChoiceCount = variants[0] ? variants[0].length : 0;
 
-                    if (index === 0) {
-                        result.innerHTML = formatLines(variants.firstBranch || []);
+                    // Une ligne qui contient davantage de segments que les choix initiaux
+                    // peut introduire un second niveau de choix dans la branche sélectionnée.
+                    const nestedRowIndex = index > 0 ? variants.findIndex((line, rowIndex) =>
+                        rowIndex > 0 && line.length > rootChoiceCount &&
+                        line.slice(index).filter(value => String(value || '').trim()).length > 1
+                    ) : -1;
+
+                    result.hidden = false;
+                    choices.hidden = true;
+                    prompt.textContent = 'Votre réponse :';
+
+                    if (nestedRowIndex !== -1) {
+                        const precedingLines = variants.slice(0, nestedRowIndex)
+                            .map(line => renderDialogueLine(line[index]))
+                            .filter(Boolean)
+                            .join('');
+                        const nestedOptions = variants[nestedRowIndex].slice(index)
+                            .map((raw, optionIndex) => ({ raw, optionIndex }))
+                            .filter(option => String(option.raw || '').trim());
+
+                        result.innerHTML = precedingLines + `<div class="archon-dialogue-choices archon-nested-text-choices">${nestedOptions.map((option, optionIndex) => {
+                            const parsed = String(option.raw).match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
+                            const label = parsed ? parsed[2].trim() : String(option.raw).trim();
+                            return `<button type="button" class="archon-dialogue-choice" data-nested-text-choice="${optionIndex}">${escapeHtml(label || `Réponse ${optionIndex + 1}`)}</button>`;
+                        }).join('')}</div>`;
+
+                        const nestedChoiceButtons = result.querySelectorAll('[data-nested-text-choice]');
+                        nestedChoiceButtons.forEach((nestedButton, nestedIndex) => nestedButton.addEventListener('click', () => {
+                            const selectedLine = nestedOptions[nestedIndex].raw;
+                            const commonLines = variants.slice(nestedRowIndex + 1)
+                                .flatMap(line => line.slice(1))
+                                .map(renderDialogueLine)
+                                .filter(Boolean);
+                            result.innerHTML = precedingLines + renderDialogueLine(selectedLine) + commonLines.join('');
+                        }));
                         return;
                     }
 
-                    result.innerHTML = `${formatLines(variants.secondBranch || [])}<p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices archon-nested-text-choices">${(variants.nestedLabels || []).map((label, nestedIndex) => `<button type="button" class="archon-dialogue-choice" data-nested-choice="${nestedIndex}">${escapeHtml(label)}</button>`).join('')}</div><div class="archon-text-choice-result archon-nested-text-result" hidden></div>`;
-                    const nestedChoices = result.querySelector('.archon-nested-text-choices');
-                    const nestedResult = result.querySelector('.archon-nested-text-result');
-                    result.querySelectorAll('[data-nested-choice]').forEach(nestedButton => nestedButton.addEventListener('click', () => {
-                        const nestedIndex = Number(nestedButton.dataset.nestedChoice);
-                        nestedChoices.hidden = true;
-                        nestedResult.hidden = false;
-                        nestedResult.innerHTML = formatLines((variants.nestedResponses || [])[nestedIndex] || []);
-                    }));
+                    result.innerHTML = variants
+                        .map(line => renderDialogueLine(line[index]))
+                        .filter(Boolean)
+                        .join('');
                 }));
-                return;
-            }
-
-            group.querySelectorAll('[data-text-choice]').forEach(button => button.addEventListener('click', () => {
-                const index = Number(button.dataset.textChoice), result = group.querySelector('.archon-text-choice-result');
-                result.hidden = false;
-                const seen = new Set();
-                result.innerHTML = variants.map(line => {
-                    const raw = String(line[Math.min(index, line.length - 1)] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
-                    const original = String(line[0] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
-                    const parsed = raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
-                    const originalParsed = original.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
-                    const speaker = parsed ? parsed[1].trim() : (originalParsed ? originalParsed[1].trim() : '');
-                    const dialogue = parsed ? parsed[2].trim() : raw;
-                    const key = (speaker + '|' + dialogue).replace(/\s+/g, ' ').toLocaleLowerCase('fr');
-                    if (!dialogue || seen.has(key)) return '';
-                    seen.add(key);
-                    return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`;
-                }).join('');
-                group.querySelector('.archon-text-choice-prompt').textContent = 'Votre réponse :';
-                group.querySelector('.archon-dialogue-choices').hidden = true;
-            }));
-        });
-        modal.querySelectorAll('.archon-interactive-dialogue').forEach(box => { let currentNode = q.dialogueTree; box.addEventListener('click', ev => { const btn = ev.target.closest('[data-dialogue-choice]'); if (!btn) return; const next = currentNode.choices?.[Number(btn.dataset.dialogueChoice)]?.next; if (!next) return; currentNode = next; box.innerHTML = renderArchonDialogueNode(currentNode); }); }); modal.classList.add('open'); }));
+            });
+            modal.querySelectorAll('.archon-interactive-dialogue').forEach(box => { let currentNode = q.dialogueTree; box.addEventListener('click', ev => { const btn = ev.target.closest('[data-dialogue-choice]'); if (!btn) return; const next = currentNode.choices?.[Number(btn.dataset.dialogueChoice)]?.next; if (!next) return; currentNode = next; box.innerHTML = renderArchonDialogueNode(currentNode); }); }); modal.classList.add('open'); }));
     grid.querySelectorAll('[data-quest-edit]').forEach(b => b.addEventListener('click', () => { const [mi, si, qi] = b.dataset.questEdit.split(':').map(Number); archonEditTarget = { type: 'quest', mi, si, qi }; renderArchonQuests(grid); }));
     grid.querySelectorAll('[data-quest-delete]').forEach(b => { b.addEventListener('click', async () => { const [mi, si, qi] = b.dataset.questDelete.split(':').map(Number); if (await askDeleteConfirmation('Supprimer cette quête ?')) { archonChapters[mi].subchapters[si].quests.splice(qi, 1); await saveArchonChapters(); renderArchonQuests(grid); } }); });
     if (editing && grid.querySelector('#archonEditSave')) {
@@ -3694,32 +3668,11 @@ function renderArchonQuests(grid) {
                     ? archonChapters[t.mi].subchapters[t.si]
                     : archonChapters[t.mi].subchapters[t.si].quests[t.qi];
 
-            let dialogueTree = null;
-            if (t.type === 'quest') {
-                try {
-                    dialogueTree = parseArchonDialogueTreeEditor(
-                        grid.querySelector('#archonEditDialogueTree')?.value || ''
-                    );
-                } catch (e) {
-                    alert(e.message);
-                    return;
-                }
-            }
-
             item.title = grid.querySelector('#archonEditTitle').value.trim() || 'Sans titre';
 
             if (t.type === 'quest') {
                 item.description = grid.querySelector('#archonEditDescription').value;
                 item.content = grid.querySelector('#archonEditContent').value;
-                const dialogueTree = parseArchonDialogueTreeEditor(
-                    grid.querySelector('#archonEditDialogueTree')?.value || ''
-                );
-
-                if (dialogueTree) {
-                    item.dialogueTree = dialogueTree;
-                } else {
-                    delete item.dialogueTree;
-                }
             }
 
             if (t.type === 'main' && item.title === 'Introduction') {
