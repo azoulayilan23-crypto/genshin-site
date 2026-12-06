@@ -3146,10 +3146,21 @@ function renderArchonContent(content) {
                             return parentSpeaker ? `${parentSpeaker[1].trim()} : ${value}` : value;
                         }).filter(Boolean),
                         nestedLabels,
-                        nestedResponses: nestedLabels.map((_, choiceIndex) => {
-                            const responseRow = group[nestedRowIndex + 1 + choiceIndex];
-                            return responseRow ? responseRow.slice(1).filter(Boolean) : [];
-                        })
+                        nestedResponses: (() => {
+                            const firstResponseRow = group[nestedRowIndex + 1];
+                            const sharedResponse = firstResponseRow && !String(firstResponseRow[0] || '').trim()
+                                ? firstResponseRow.slice(1).filter(Boolean)
+                                : null;
+
+                            return nestedLabels.map((_, choiceIndex) => {
+                                // Une ligne dont la première colonne est vide contient une réponse
+                                // commune à tous les choix imbriqués (ex. les deux répliques de Venti).
+                                if (sharedResponse && sharedResponse.length) return sharedResponse;
+
+                                const responseRow = group[nestedRowIndex + 1 + choiceIndex];
+                                return responseRow ? responseRow.slice(1).filter(Boolean) : [];
+                            });
+                        })()
                     };
                 }
             }
