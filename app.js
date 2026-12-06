@@ -3193,14 +3193,16 @@ function renderArchonContent(content) {
                         const selectedLineWithSpeaker = parsedSelectedLine.speaker || !nestedSpeaker
                             ? selectedLine
                             : `${nestedSpeaker} : ${parsedSelectedLine.text}`;
+                        // Les répliques placées après la ligne des sous-choix sont communes
+                        // à toutes leurs branches : on conserve toutes les colonnes, dans l'ordre.
                         const followingLines = group.slice(nestedRowIndex + 1)
-                            .map(row => {
-                                const value = row[nestedIndex + 1] || '';
-                                const rowSpeaker = splitSpeaker(value).speaker ||
-                                    splitSpeaker(row[1] || row[0] || '').speaker;
-                                return withFallbackSpeaker(value, rowSpeaker);
-                            })
-                            .filter(Boolean);
+                            .flatMap(row => row.slice(1)
+                                .map(value => {
+                                    const rowSpeaker = splitSpeaker(value).speaker ||
+                                        splitSpeaker(row[1] || row[0] || '').speaker;
+                                    return withFallbackSpeaker(value, rowSpeaker);
+                                })
+                                .filter(Boolean));
                         return [selectedLineWithSpeaker, ...followingLines].filter(Boolean);
                     });
                     nestedChoices = {
