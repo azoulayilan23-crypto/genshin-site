@@ -1881,3 +1881,39 @@ d'une colonne de la grille des cartes classiques. */
     box-shadow: 0 5px 16px rgba(190, 145, 65, 0.3);
     transform: translateY(-2px);
 }
+
+/* Sélecteur de réponse : une réponse active, les autres dans le menu */
+.archon-choice-picker,
+.archon-nested-choice-picker,
+.archon-dialogue-choice-picker {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    min-width: 0;
+}
+.archon-choice-picker-trigger {
+    border-color: rgba(229,199,142,.9);
+    background: rgba(220,190,139,.16);
+    font-weight: 650;
+}
+.archon-choice-picker-menu {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 9px;
+    padding: 10px;
+    border: 1px solid rgba(219,190,139,.28);
+    border-radius: 10px;
+    background: rgba(10,14,22,.34);
+}
+.archon-choice-picker-menu[hidden] {
+    display: none !important;
+}
+.archon-choice-picker-option {
+    text-align: left;
+    font-size: .96rem;
+}
+.archon-choice-picker .archon-text-choice-result,
+.archon-nested-choice-picker .archon-text-choice-result {
+    margin-top: 2px;
+}
