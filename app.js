@@ -3165,7 +3165,11 @@ function renderArchonContent(content) {
                     // La première ligne contient la réplique de Yve qui formule le choix.
                     // On la garde dans la réponse dépliée, mais pas dans le libellé du bouton.
                     const selectedLine = String(group[0][branchIndex] || '').trim();
-                    if (splitSpeaker(selectedLine).speaker) responses.unshift(selectedLine);
+                    const parsedSelectedLine = splitSpeaker(selectedLine);
+                    const choiceSpeaker = parsedSelectedLine.speaker || splitSpeaker(group[0][0]).speaker;
+                    if (selectedLine && choiceSpeaker) {
+                        responses.unshift(`${choiceSpeaker} : ${parsedSelectedLine.text}`);
+                    }
                     return responses;
                 });
 
