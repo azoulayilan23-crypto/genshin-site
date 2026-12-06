@@ -3152,16 +3152,22 @@ function renderArchonContent(content) {
                     return parsed.speaker || !fallbackSpeaker ? raw : `${fallbackSpeaker} : ${parsed.text}`;
                 };
 
-                const branchResponses = labels.map((_, branchIndex) =>
-                    group.slice(1, nestedRowIndex > 0 ? nestedRowIndex : group.length)
+                const branchResponses = labels.map((_, branchIndex) => {
+                    const responses = group.slice(1, nestedRowIndex > 0 ? nestedRowIndex : group.length)
                         .map(row => {
                             const value = row[branchIndex] || '';
                             const rowSpeaker = splitSpeaker(value).speaker ||
                                 (branchIndex > 0 ? splitSpeaker(row[0] || '').speaker : '');
                             return withFallbackSpeaker(value, rowSpeaker);
                         })
-                        .filter(Boolean)
-                );
+                        .filter(Boolean);
+
+                    // La première ligne contient la réplique de Yve qui formule le choix.
+                    // On la garde dans la réponse dépliée, mais pas dans le libellé du bouton.
+                    const selectedLine = String(group[0][branchIndex] || '').trim();
+                    if (splitSpeaker(selectedLine).speaker) responses.unshift(selectedLine);
+                    return responses;
+                });
 
                 if (nestedRowIndex > 0) {
                     const nestedRow = group[nestedRowIndex];
@@ -3176,21 +3182,23 @@ function renderArchonContent(content) {
                     const nestedSpeaker = firstNestedLabel.speaker || rootSpeaker;
                     const nestedLabels = nestedRow.slice(1, 3)
                         .filter(value => String(value || '').trim())
-                        .map(value => {
-                            const parsed = splitSpeaker(value);
-                            const speaker = parsed.speaker || nestedSpeaker;
-                            return speaker ? `${speaker} : ${parsed.text}` : parsed.text;
-                        });
-                    const nestedResponses = nestedLabels.map((_, nestedIndex) =>
-                        group.slice(nestedRowIndex + 1)
+                        .map(value => splitSpeaker(value).text);
+                    const nestedResponses = nestedLabels.map((_, nestedIndex) => {
+                        const selectedLine = String(nestedRow[nestedIndex + 1] || '').trim();
+                        const parsedSelectedLine = splitSpeaker(selectedLine);
+                        const selectedLineWithSpeaker = parsedSelectedLine.speaker || !nestedSpeaker
+                            ? selectedLine
+                            : `${nestedSpeaker} : ${parsedSelectedLine.text}`;
+                        const followingLines = group.slice(nestedRowIndex + 1)
                             .map(row => {
                                 const value = row[nestedIndex + 1] || '';
                                 const rowSpeaker = splitSpeaker(value).speaker ||
                                     splitSpeaker(row[1] || row[0] || '').speaker;
                                 return withFallbackSpeaker(value, rowSpeaker);
                             })
-                            .filter(Boolean)
-                    );
+                            .filter(Boolean);
+                        return [selectedLineWithSpeaker, ...followingLines].filter(Boolean);
+                    });
                     nestedChoices = {
                         branchResponses,
                         nestedBranch: { parentIndex: 1, nestedLabels, nestedResponses }
