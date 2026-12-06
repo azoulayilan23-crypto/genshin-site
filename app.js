@@ -3086,28 +3086,47 @@ function renderArchonContent(content) {
         if (/^\/{1,}\s+\S/.test(normalizedLine)) {
             const tree = { text: '', choices: [] };
             const stack = [tree];
+            let sharedChoiceNodes = [];
             for (let j = i; j < lines.length; j++) {
                 const value = String(lines[j] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
                 const marker = value.match(/^(\/{1,})\s+(.+?)\s*$/);
                 if (marker) {
                     const level = Math.min(marker[1].length, stack.length);
                     const parent = stack[level - 1] || tree;
-                    const rawLabel = marker[2].trim();
-                    const speakerMatch = rawLabel.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
-                    const label = speakerMatch ? speakerMatch[2].trim() : rawLabel;
-                    const choice = { label, next: { text: '', choices: [] } };
-                    if (speakerMatch && label) {
-                        choice.next.text = speakerMatch[1].trim() + ' : ' + label;
-                    }
-                    parent.choices.push(choice);
+                    const markerText = marker[2].trim();
+                    // Le même marqueur au milieu de la ligne sépare des choix frères.
+                    // Les lignes suivantes sans marqueur constituent leur réponse commune.
+                    const siblingSeparator = ' ' + marker[1] + ' ';
+                    const rawLabels = markerText.includes(siblingSeparator)
+                        ? markerText.split(siblingSeparator).map(label => label.trim()).filter(Boolean)
+                        : [markerText];
+                    const choices = rawLabels.map(rawLabel => {
+                        const speakerMatch = rawLabel.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
+                        const label = speakerMatch ? speakerMatch[2].trim() : rawLabel;
+                        const choice = { label, next: { text: '', choices: [] } };
+                        if (speakerMatch && label) choice.next.text = speakerMatch[1].trim() + ' : ' + label;
+                        parent.choices.push(choice);
+                        return choice;
+                    });
                     stack.length = level;
-                    stack[level] = choice.next;
+                    stack[level] = choices[choices.length - 1].next;
+                    sharedChoiceNodes = rawLabels.length > 1 ? choices.map(choice => choice.next) : [];
                 } else if (value) {
                     const activeNode = stack[stack.length - 1] || tree;
-                    activeNode.text += (activeNode.text ? '\n' : '') + value;
+                    const speakerMatch = value.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
+                    const sharedText = speakerMatch && speakerMatch[2].includes(' / ')
+                        ? speakerMatch[2].split(' / ').map(part => speakerMatch[1].trim() + ' : ' + part.trim()).join('\n')
+                        : value;
+                    const targets = sharedChoiceNodes.length ? sharedChoiceNodes : [activeNode];
+                    targets.forEach(node => {
+                        node.text += (node.text ? '\n' : '') + sharedText;
+                    });
                 } else {
                     const activeNode = stack[stack.length - 1] || tree;
-                    if (activeNode.text && !activeNode.text.endsWith('\n')) activeNode.text += '\n';
+                    const targets = sharedChoiceNodes.length ? sharedChoiceNodes : [activeNode];
+                    targets.forEach(node => {
+                        if (node.text && !node.text.endsWith('\n')) node.text += '\n';
+                    });
                 }
             }
             i = lines.length;
