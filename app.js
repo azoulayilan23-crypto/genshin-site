@@ -3103,8 +3103,16 @@ function renderArchonContent(content) {
             // Certaines lignes commencent par une réplique suivie de deux choix :
             // « Venti : ... / Yve : choix 1 / choix 2 ». Les lignes suivantes,
             // dont la première colonne est vide, sont alors communes aux deux branches.
+            const firstCellSpeaker = splitSpeaker(group[0][0]).speaker;
+            const firstCellIsChoiceLabel = Boolean(firstCellSpeaker) &&
+                group[0].slice(1).every(value => {
+                    const speaker = splitSpeaker(value).speaker;
+                    return !speaker || speaker === firstCellSpeaker;
+                });
             const hasLeadingDialogueAndTwoChoices =
                 initialChoiceCount === 3 &&
+                !firstCellIsChoiceLabel &&
+                group[0].slice(1).some(value => splitSpeaker(value).speaker && splitSpeaker(value).speaker !== firstCellSpeaker) &&
                 group.length > 1 &&
                 group.slice(1).every(row =>
                     !String(row[0] || '').trim() && row.slice(1).some(value => String(value || '').trim())
@@ -3164,9 +3172,15 @@ function renderArchonContent(content) {
                         splitSpeaker(nestedRow[0] || '').speaker
                     );
                     if (firstBranchContinuation) branchResponses[0].push(firstBranchContinuation);
+                    const firstNestedLabel = splitSpeaker(nestedRow[1] || '');
+                    const nestedSpeaker = firstNestedLabel.speaker || rootSpeaker;
                     const nestedLabels = nestedRow.slice(1, 3)
                         .filter(value => String(value || '').trim())
-                        .map(value => splitSpeaker(value).text);
+                        .map(value => {
+                            const parsed = splitSpeaker(value);
+                            const speaker = parsed.speaker || nestedSpeaker;
+                            return speaker ? `${speaker} : ${parsed.text}` : parsed.text;
+                        });
                     const nestedResponses = nestedLabels.map((_, nestedIndex) =>
                         group.slice(nestedRowIndex + 1)
                             .map(row => {
