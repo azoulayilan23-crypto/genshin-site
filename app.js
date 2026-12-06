@@ -3086,6 +3086,11 @@ function renderArchonContent(content) {
                 group.push(lines[i].split(' / ').map(value => value.trim()));
                 i++;
             }
+            const sharedLines = [];
+            while (i < lines.length && /^[^:：]{1,35}?\s*[：:]\s*.+$/.test(lines[i].replace(/[\u00a0\u202f]/g, ' ').trim())) {
+                sharedLines.push(lines[i].trim());
+                i++;
+            }
             const splitSpeaker = value => {
                 const match = String(value || '').match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
                 return match ? { speaker: match[1].trim(), text: match[2].trim() } : { speaker: '', text: String(value || '').trim() };
@@ -3238,7 +3243,7 @@ function renderArchonQuests(grid) {
             editor = `<section class="archon-editor">
                 <h2>${isMain ? 'Modifier le chapitre principal' : isSub ? 'Modifier le sous-chapitre' : 'Modifier la quête'}</h2>
                 <label>Titre<input id="archonEditTitle" type="text" value="${escapeHtml(item.title || '')}" maxlength="180"></label>
-                ${t.type === 'quest' ? `<label>Description de la quête<textarea id="archonEditDescription" rows="3">${escapeHtml(item.description || '')}</textarea></label><label>Contenu (objectifs, dialogues, remarques… une ligne par paragraphe)<textarea id="archonEditContent" rows="16">${escapeHtml(item.content || '')}</textarea></label><label>Dialogue interactif (facultatif)<textarea id="archonEditDialogueTree" rows="12" spellcheck="false" placeholder='{"speaker":"Kaeya","text":"Que voulez-vous savoir ?","choices":[{"label":"Une première question","next":{"speaker":"Kaeya","text":"Voici la réponse.","choices":[{"label":"Poser une autre question","next":{"speaker":"Kaeya","text":"Voici une précision supplémentaire."}}]}}]}'>${item.dialogueTree ? escapeHtml(JSON.stringify(item.dialogueTree, null, 4)) : ''}</textarea></label><small class="admin-hint">Pour créer un choix dans un choix, ajoute « next » à ce choix, puis place un nouveau tableau « choices » dans cet objet. Tu peux imbriquer plusieurs niveaux (maximum 40).</small>` : ''}
+                ${t.type === 'quest' ? `<label>Description de la quête<textarea id="archonEditDescription" rows="3">${escapeHtml(item.description || '')}</textarea></label><label>Contenu (objectifs, dialogues, remarques… une ligne par paragraphe)<textarea id="archonEditContent" rows="16">${escapeHtml(item.content || '')}</textarea></label>` : ''}
                 ${isMain && item.title === 'Introduction' ? `<label>Commentaires / annotations de l’introduction (modifiables et extensibles)<textarea id="archonEditComments" rows="8" placeholder="ANCRE : passage concerné&#10;COMMENTAIRE : ton commentaire…">${escapeHtml(formatArchonCommentsForEditor(item.comments))}</textarea><small class="admin-hint">Un bloc par commentaire. Tu peux modifier, supprimer ou en ajouter en séparant les blocs par une ligne vide.</small></label>` : ''}
                 <div class="admin-actions"><button class="admin-btn primary" id="archonEditSave">💾 Enregistrer</button><button class="admin-btn" id="archonEditCancel">Annuler</button></div>
             </section>`;
@@ -3672,7 +3677,7 @@ function renderArchonQuests(grid) {
                     if (!dialogue || seen.has(key)) return '';
                     seen.add(key);
                     return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`;
-                }).join('');
+                }).join('') + formatLines(sharedLines);
                 group.querySelector('.archon-text-choice-prompt').textContent = 'Votre réponse :';
                 group.querySelector('.archon-dialogue-choices').hidden = true;
             }));
@@ -3694,32 +3699,11 @@ function renderArchonQuests(grid) {
                     ? archonChapters[t.mi].subchapters[t.si]
                     : archonChapters[t.mi].subchapters[t.si].quests[t.qi];
 
-            let dialogueTree = null;
-            if (t.type === 'quest') {
-                try {
-                    dialogueTree = parseArchonDialogueTreeEditor(
-                        grid.querySelector('#archonEditDialogueTree')?.value || ''
-                    );
-                } catch (e) {
-                    alert(e.message);
-                    return;
-                }
-            }
-
             item.title = grid.querySelector('#archonEditTitle').value.trim() || 'Sans titre';
 
             if (t.type === 'quest') {
                 item.description = grid.querySelector('#archonEditDescription').value;
                 item.content = grid.querySelector('#archonEditContent').value;
-                const dialogueTree = parseArchonDialogueTreeEditor(
-                    grid.querySelector('#archonEditDialogueTree')?.value || ''
-                );
-
-                if (dialogueTree) {
-                    item.dialogueTree = dialogueTree;
-                } else {
-                    delete item.dialogueTree;
-                }
             }
 
             if (t.type === 'main' && item.title === 'Introduction') {
