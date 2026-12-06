@@ -3087,6 +3087,9 @@ function renderArchonContent(content) {
         if (/^\/{1,}\s+\S/.test(normalizedLine)) {
             const tree = { text: '', choices: [] };
             const activeNodesByLevel = [[tree]];
+            // Nombre de choix dans chaque groupe frère, utile quand plusieurs
+            // parents possèdent chacun le même groupe de sous-choix.
+            const choiceGroupSizes = [];
 
             for (let j = i; j < lines.length; j++) {
                 const value = String(lines[j] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
@@ -3124,19 +3127,23 @@ function renderArchonContent(content) {
                     // frères actifs du niveau précédent.
                     activeNodesByLevel.length = level + 1;
                     activeNodesByLevel[level] = nextLevelNodes;
+                    choiceGroupSizes.length = level + 1;
+                    choiceGroupSizes[level] = rawLabels.length;
                 } else if (value) {
                     const activeLevel = activeNodesByLevel[activeNodesByLevel.length - 1] || [tree];
                     const responseParts = value.split(' / ').map(part => part.trim()).filter(Boolean);
+                    const activeGroupSize = choiceGroupSizes[activeNodesByLevel.length - 1] || activeLevel.length;
                     const hasIndividualChoiceResponses =
                         activeLevel.length > 1 &&
-                        responseParts.length === activeLevel.length &&
+                        activeLevel.length % activeGroupSize === 0 &&
+                        responseParts.length === activeGroupSize &&
                         responseParts.every(part => /^([^:：]{1,35}?)\s*[：:]\s*.+$/.test(part));
 
                     if (hasIndividualChoiceResponses) {
-                        // Quand chaque choix frère possède sa propre réponse,
-                        // les segments séparés par « / » sont associés dans l'ordre.
+                        // Répète l'association dans chaque groupe frère sous un parent différent :
+                        // réponse 1 pour le premier choix de chaque groupe, réponse 2 pour le second, etc.
                         activeLevel.forEach((node, index) => {
-                            node.text += (node.text ? '\n' : '') + responseParts[index];
+                            node.text += (node.text ? '\n' : '') + responseParts[index % activeGroupSize];
                         });
                     } else {
                         // Sinon, la réplique reste commune à tous les choix.
