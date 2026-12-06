@@ -3100,11 +3100,14 @@ function renderArchonContent(content) {
                     const rawLabels = markerText.includes(siblingSeparator)
                         ? markerText.split(siblingSeparator).map(label => label.trim()).filter(Boolean)
                         : [markerText];
+                    const defaultSpeakerMatch = rawLabels[0].match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
+                    const defaultSpeaker = defaultSpeakerMatch ? defaultSpeakerMatch[1].trim() : '';
                     const choices = rawLabels.map(rawLabel => {
                         const speakerMatch = rawLabel.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
+                        const speaker = speakerMatch ? speakerMatch[1].trim() : defaultSpeaker;
                         const label = speakerMatch ? speakerMatch[2].trim() : rawLabel;
                         const choice = { label, next: { text: '', choices: [] } };
-                        if (speakerMatch && label) choice.next.text = speakerMatch[1].trim() + ' : ' + label;
+                        if (speaker && label) choice.next.text = speaker + ' : ' + label;
                         parent.choices.push(choice);
                         return choice;
                     });
