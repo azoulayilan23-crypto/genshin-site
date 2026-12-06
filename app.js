@@ -3365,18 +3365,27 @@ function renderArchonContent(content) {
     return html.join('');
 }
 
+function renderArchonSpeakerText(value, paragraphClass = 'archon-dialogue-line') {
+    const match = String(value || '').match(/^([^:：]{1,35}?)\\s*[：:]\\s*(.*)$/);
+    if (!match) return `<p class="${paragraphClass}">${escapeHtml(value)}</p>`;
+    return `<p class="${paragraphClass}"><strong class="archon-dialogue-speaker">${escapeHtml(match[1].trim())} :</strong> ${escapeHtml(match[2])}</p>`;
+}
+function renderArchonChoiceLabel(value) {
+    const html = renderArchonSpeakerText(value || 'Continuer', 'archon-dialogue-choice-label');
+    return html.slice(html.indexOf('>') + 1, html.lastIndexOf('</p>'));
+}
 function renderArchonDialogueNode(node) {
     if (!node || typeof node !== 'object') return '';
-    const line = node.text ? `<p class="archon-dialogue-line">${escapeHtml(node.speaker ? node.speaker + ' : ' : '')}${escapeHtml(node.text).replace(/\r?\n/g, '<br>')}</p>` : '';
+    const line = node.text ? String(node.text).split(/\\r?\\n/).map(value => renderArchonSpeakerText(value)).join('') : '';
     const choices = Array.isArray(node.choices) && node.choices.length
         ? (() => {
             const first = node.choices[0];
             const options = node.choices.slice(1).map((choice, offset) => {
                 const i = offset + 1;
-                return `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" data-dialogue-choice="${i}">${escapeHtml(choice.label || 'Continuer')}</button>`;
+                return `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" data-dialogue-choice="${i}">${renderArchonChoiceLabel(choice.label || 'Continuer')}</button>`;
             }).join('');
             return `<div class="archon-dialogue-choice-picker" data-dialogue-picker>
-                <button type="button" class="archon-dialogue-choice archon-choice-picker-trigger" data-dialogue-trigger data-selected-choice="0" aria-expanded="false">${escapeHtml(first.label || 'Continuer')}</button>
+                <button type="button" class="archon-dialogue-choice archon-choice-picker-trigger" data-dialogue-trigger data-selected-choice="0" aria-expanded="false">${renderArchonChoiceLabel(first.label || 'Continuer')}</button>
                 <div class="archon-dialogue-choices archon-choice-picker-menu" hidden>${options}</div>
                 <div class="archon-dialogue-choice-result">${renderArchonDialogueNode(first.next)}</div>
                 <script type="application/json" class="archon-dialogue-choice-data">${JSON.stringify(node.choices).replace(/</g, '\\u003c')}</script>
@@ -3920,7 +3929,7 @@ function renderArchonQuests(grid) {
         const refreshChoiceMenu = (menu, labels, selectedIndex, attribute) => {
             menu.innerHTML = labels.map((label, index) => ({ label, index }))
                 .filter(item => item.index !== selectedIndex)
-                .map(item => `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" ${attribute}="${item.index}">${escapeHtml(item.label || `Réponse ${item.index + 1}`)}</button>`)
+                .map(item => `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" ${attribute}="${item.index}">${renderArchonChoiceLabel(item.label || `Réponse ${item.index + 1}`)}</button>`)
                 .join('');
         };
 
@@ -3992,7 +4001,7 @@ function renderArchonQuests(grid) {
                     const index = Number(dialogueOption.dataset.dialogueChoice);
                     const selected = choices[index];
                     if (!selected) return;
-                    triggerButton.textContent = selected.label || 'Continuer';
+                    triggerButton.innerHTML = renderArchonChoiceLabel(selected.label || 'Continuer');
                     triggerButton.dataset.selectedChoice = String(index);
                     refreshChoiceMenu(menu, choices.map(choice => choice.label || 'Continuer'), index, 'data-dialogue-choice');
                     menu.hidden = true;
