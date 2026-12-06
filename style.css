@@ -1374,6 +1374,19 @@ d'une colonne de la grille des cartes classiques. */
     align-items: center;
     gap: 10px;
 }
+.archon-text-choice-option {
+    width: min(100%,620px);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+}
+.archon-text-choice-option .archon-dialogue-choice {
+    width: 100%;
+}
+.archon-text-choice-option .archon-text-choice-result {
+    width: 100%;
+    box-sizing: border-box;
+}
 .archon-dialogue-choice {
     width: min(100%,620px);
     padding: 12px 20px;
