@@ -3714,8 +3714,8 @@ function renderArchonQuests(grid) {
     grid.querySelectorAll('[data-sub-delete]').forEach(b => { b.addEventListener('click', async () => { const [mi, si] = b.dataset.subDelete.split(':').map(Number); if (await askDeleteConfirmation('Supprimer ce sous-chapitre et toutes ses quêtes ?')) { archonChapters[mi].subchapters.splice(si, 1); archonEditTarget = null; await saveArchonChapters(); renderArchonQuests(grid); } }); });
     grid.querySelectorAll('[data-quest-add]').forEach(b => b.addEventListener('click', () => { const [mi, si] = b.dataset.questAdd.split(':').map(Number); const qs = archonChapters[mi].subchapters[si].quests; qs.push({ id: 'quest-' + Date.now(), title: 'Nouvelle quête', description: '', content: '' }); archonEditTarget = { type: 'quest', mi, si, qi: qs.length - 1 }; renderArchonQuests(grid); }));
     grid.querySelectorAll('[data-quest-open]').forEach(b => b.addEventListener('click', () => { const [mi, si, qi] = b.dataset.questOpen.split(':').map(Number); const q = archonChapters[mi].subchapters[si].quests[qi]; const modal = document.getElementById('detailsModal'), body = document.getElementById('modalBody'); body.innerHTML = `<div class="archon-modal"><p class="archon-kicker">${escapeHtml(archonChapters[mi].title)} · ${escapeHtml(archonChapters[mi].subchapters[si].title)}</p><h2>${escapeHtml(q.title)}</h2>${q.description ? `<p>${escapeHtml(q.description)}</p>` : ''}<div class="archon-content">${renderArchonContent(q.content || '')}</div>${q.dialogueTree ? renderArchonDialogueTree(q.dialogueTree) : ''}</div>`; const formatChoiceLines = lines => (Array.isArray(lines) ? lines : []).map(value => {
-            const raw = String(value || '').replace(/[\\u00a0\\u202f]/g, ' ').trim();
-            const parsed = raw.match(/^([^:：]{1,50}?)\\s*[：:]\\s*(.*)$/);
+            const raw = String(value || '').replace(/[\u00a0\u202f]/g, ' ').trim();
+            const parsed = raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
             const speaker = parsed ? parsed[1].trim() : '';
             const dialogue = parsed ? parsed[2].trim() : raw;
             if (!dialogue) return '';
@@ -3809,19 +3809,19 @@ function renderArchonQuests(grid) {
             // en conservant l'ordre et les noms de locuteurs déjà présents.
             const seen = new Set();
             result.innerHTML = (Array.isArray(variants) ? variants : []).map(line => {
-                const raw = String(line[Math.min(index, line.length - 1)] || '').replace(/[\\u00a0\\u202f]/g, ' ').trim();
-                const original = String(line[0] || '').replace(/[\\u00a0\\u202f]/g, ' ').trim();
-                const parsed = raw.match(/^([^:：]{1,50}?)\\s*[：:]\\s*(.*)$/);
-                const originalParsed = original.match(/^([^:：]{1,50}?)\\s*[：:]\\s*(.*)$/);
+                const raw = String(line[Math.min(index, line.length - 1)] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
+                const original = String(line[0] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
+                const parsed = raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
+                const originalParsed = original.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
                 const speaker = parsed ? parsed[1].trim() : (originalParsed ? originalParsed[1].trim() : '');
                 const dialogue = parsed ? parsed[2].trim() : raw;
-                const key = (speaker + '|' + dialogue).replace(/\\s+/g, ' ').toLocaleLowerCase('fr');
+                const key = (speaker + '|' + dialogue).replace(/\s+/g, ' ').toLocaleLowerCase('fr');
                 if (!dialogue || seen.has(key)) return '';
                 seen.add(key);
                 return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`;
             }).join('');
         });
-        }); modal.classList.add('open'); }));
+ modal.classList.add('open'); }));
     grid.querySelectorAll('[data-quest-edit]').forEach(b => b.addEventListener('click', () => { const [mi, si, qi] = b.dataset.questEdit.split(':').map(Number); archonEditTarget = { type: 'quest', mi, si, qi }; renderArchonQuests(grid); }));
     grid.querySelectorAll('[data-quest-delete]').forEach(b => { b.addEventListener('click', async () => { const [mi, si, qi] = b.dataset.questDelete.split(':').map(Number); if (await askDeleteConfirmation('Supprimer cette quête ?')) { archonChapters[mi].subchapters[si].quests.splice(qi, 1); await saveArchonChapters(); renderArchonQuests(grid); } }); });
     if (editing && grid.querySelector('#archonEditSave')) {
