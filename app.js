@@ -3155,12 +3155,18 @@ function renderArchonContent(content) {
                             return nestedLabels.map((_, choiceIndex) => {
                                 // La réplique choisie par Yve doit apparaître avant la suite commune de Venti.
                                 const selectedYveLine = nestedRow[choiceIndex + 1];
+                                const selectedSpeaker = splitSpeaker(selectedYveLine);
+                                const defaultSpeaker = splitSpeaker(nestedRow[1]).speaker;
+                                const selectedLineWithSpeaker = selectedSpeaker.speaker || !defaultSpeaker
+                                    ? selectedYveLine
+                                    : `${defaultSpeaker} : ${selectedSpeaker.text}`;
+
                                 if (sharedResponse && sharedResponse.length) {
-                                    return [selectedYveLine, ...sharedResponse].filter(Boolean);
+                                    return [selectedLineWithSpeaker, ...sharedResponse].filter(Boolean);
                                 }
 
                                 const responseRow = group[nestedRowIndex + 1 + choiceIndex];
-                                return [selectedYveLine, ...(responseRow ? responseRow.slice(1).filter(Boolean) : [])].filter(Boolean);
+                                return [selectedLineWithSpeaker, ...(responseRow ? responseRow.slice(1).filter(Boolean) : [])].filter(Boolean);
                             });
                         })()
                     };
