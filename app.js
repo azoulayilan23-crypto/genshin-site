@@ -3157,6 +3157,13 @@ function renderArchonContent(content) {
 
                 if (nestedRowIndex > 0) {
                     const nestedRow = group[nestedRowIndex];
+                    // La première branche peut continuer sur la ligne qui introduit
+                    // les sous-choix de la deuxième branche.
+                    const firstBranchContinuation = withFallbackSpeaker(
+                        nestedRow[0],
+                        splitSpeaker(nestedRow[0] || '').speaker
+                    );
+                    if (firstBranchContinuation) branchResponses[0].push(firstBranchContinuation);
                     const nestedLabels = nestedRow.slice(1, 3)
                         .filter(value => String(value || '').trim())
                         .map(value => splitSpeaker(value).text);
