@@ -3349,7 +3349,7 @@ function renderArchonDialogueNode(node) {
                 <button type="button" class="archon-dialogue-choice archon-choice-picker-trigger" data-dialogue-trigger aria-expanded="false">${escapeHtml(first.label || 'Continuer')}</button>
                 <div class="archon-dialogue-choices archon-choice-picker-menu" hidden>${options}</div>
                 <div class="archon-dialogue-choice-result">${renderArchonDialogueNode(first.next)}</div>
-                <script type="application/json" class="archon-dialogue-choice-data">${JSON.stringify(node.choices).replace(/</g, '\\\\u003c')}</script>
+                <script type="application/json" class="archon-dialogue-choice-data">${JSON.stringify(node.choices).replace(/</g, '\\u003c')}</script>
             </div>`;
         })()
         : '';
