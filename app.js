@@ -3124,23 +3124,57 @@ function renderArchonContent(content) {
             }
 
             // Trois choix principaux ou davantage : chaque colonne initiale est une branche.
-            // Les lignes dont toutes les colonnes de branche sont vides peuvent ajouter une
-            // réplique commune (colonne supplémentaire) à chacune des branches.
+            // Une ligne dont la première colonne est vide et qui contient plusieurs valeurs
+            // dans les colonnes suivantes peut signaler des sous-choix dans la deuxième branche.
             if (!nestedChoices && initialChoiceCount >= 3) {
                 labels = group[0].map(value => splitSpeaker(value).text);
-                const branchResponses = labels.map(() => []);
-                group.slice(1).forEach(row => {
-                    for (let branchIndex = 0; branchIndex < initialChoiceCount; branchIndex++) {
-                        const value = String(row[branchIndex] || '').trim();
-                        if (value) branchResponses[branchIndex].push(value);
-                    }
-                    const hasBranchContent = row.slice(0, initialChoiceCount).some(value => String(value || '').trim());
-                    if (!hasBranchContent && row.length > initialChoiceCount) {
-                        const shared = row.slice(initialChoiceCount).filter(value => String(value || '').trim());
-                        branchResponses.forEach(branch => branch.push(...shared));
-                    }
-                });
-                nestedChoices = { branchResponses };
+                const nestedRowIndex = group.findIndex((row, index) =>
+                    index > 0 &&
+                    !String(row[0] || '').trim() &&
+                    row.slice(1, initialChoiceCount).filter(value => String(value || '').trim()).length >= 2
+                );
+
+                const inheritSpeaker = lines => {
+                    const defaultSpeaker = lines.map(splitSpeaker).find(parsed => parsed.speaker)?.speaker || '';
+                    return lines.map(line => {
+                        const parsed = splitSpeaker(line);
+                        return parsed.speaker || !defaultSpeaker ? line : `${defaultSpeaker} : ${parsed.text}`;
+                    });
+                };
+
+                const branchResponses = labels.map((_, branchIndex) =>
+                    inheritSpeaker(group.slice(1, nestedRowIndex > 0 ? nestedRowIndex : group.length)
+                        .map(row => row[branchIndex] || '')
+                        .filter(value => String(value).trim()))
+                );
+
+                if (nestedRowIndex > 0) {
+                    const nestedRow = group[nestedRowIndex];
+                    const nestedLabels = nestedRow.slice(1, initialChoiceCount)
+                        .filter(value => String(value || '').trim())
+                        .map(value => splitSpeaker(value).text);
+                    const nestedResponses = nestedLabels.map((_, nestedIndex) => {
+                        const responseLines = group.slice(nestedRowIndex + 1)
+                            .map(row => row[nestedIndex + 1] || '')
+                            .filter(value => String(value).trim());
+                        return inheritSpeaker(responseLines);
+                    });
+                    nestedChoices = {
+                        branchResponses,
+                        nestedBranch: { parentIndex: 1, nestedLabels, nestedResponses }
+                    };
+                } else {
+                    // Les lignes entièrement vides dans les colonnes principales peuvent
+                    // ajouter une réplique commune (colonne supplémentaire) à chaque branche.
+                    group.slice(1).forEach(row => {
+                        const hasBranchContent = row.slice(0, initialChoiceCount).some(value => String(value || '').trim());
+                        if (!hasBranchContent && row.length > initialChoiceCount) {
+                            const shared = row.slice(initialChoiceCount).filter(value => String(value || '').trim());
+                            branchResponses.forEach(branch => branch.push(...shared));
+                        }
+                    });
+                    nestedChoices = { branchResponses };
+                }
             }
 
             const nestedRowIndex = initialChoiceCount === 2
@@ -3763,7 +3797,8 @@ function renderArchonQuests(grid) {
                     const data = group?.querySelector('.archon-text-choice-data');
                     let variants = {};
                     try { variants = JSON.parse(data?.textContent || '{}'); } catch (e) {}
-                    result.innerHTML = formatChoiceLines((variants.nestedResponses || [])[Number(button.dataset.nestedChoice)] || []);
+                    const nestedResponses = variants.nestedBranch?.nestedResponses || variants.nestedResponses || [];
+                    result.innerHTML = formatChoiceLines(nestedResponses[Number(button.dataset.nestedChoice)] || []);
                 }
                 return;
             }
@@ -3790,7 +3825,17 @@ function renderArchonQuests(grid) {
             button.setAttribute('aria-expanded', 'true');
 
             if (Array.isArray(variants.branchResponses)) {
-                result.innerHTML = formatChoiceLines(variants.branchResponses[index] || []);
+                const branchLines = formatChoiceLines(variants.branchResponses[index] || []);
+                const nestedBranch = variants.nestedBranch;
+                const nestedOptions = nestedBranch && index === nestedBranch.parentIndex
+                    ? nestedBranch.nestedLabels.map((label, nestedIndex) =>
+                        `<div class="archon-text-choice-option"><button type="button" class="archon-dialogue-choice" data-nested-choice="${nestedIndex}" aria-expanded="false">${escapeHtml(label || `Réponse ${nestedIndex + 1}`)}</button><div class="archon-text-choice-result archon-nested-text-result" data-nested-result="${nestedIndex}" hidden></div></div>`
+                    ).join('')
+                    : '';
+                const nestedPrompt = nestedOptions
+                    ? '<p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices archon-nested-text-choices">' + nestedOptions + '</div>'
+                    : '';
+                result.innerHTML = branchLines + nestedPrompt;
                 return;
             }
 
