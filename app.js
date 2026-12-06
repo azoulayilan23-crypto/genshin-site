@@ -3154,8 +3154,21 @@ function renderArchonContent(content) {
                         nestedLabels,
                         nestedResponses: (() => {
                             const firstResponseRow = group[nestedRowIndex + 1];
-                            const sharedResponse = firstResponseRow && !String(firstResponseRow[0] || '').trim()
+                            const sharedResponseRaw = firstResponseRow && !String(firstResponseRow[0] || '').trim()
                                 ? firstResponseRow.slice(1).filter(Boolean)
+                                : null;
+                            // Dans une suite commune, les répliques sans nom gardent celui
+                            // du premier interlocuteur indiqué (ex. « Venti : ... »).
+                            const sharedSpeaker = sharedResponseRaw && sharedResponseRaw.length
+                                ? splitSpeaker(sharedResponseRaw[0]).speaker
+                                : '';
+                            const sharedResponse = sharedResponseRaw
+                                ? sharedResponseRaw.map(line => {
+                                    const parsed = splitSpeaker(line);
+                                    return parsed.speaker || !sharedSpeaker
+                                        ? line
+                                        : `${sharedSpeaker} : ${parsed.text}`;
+                                })
                                 : null;
 
                             return nestedLabels.map((_, choiceIndex) => {
