@@ -3342,11 +3342,12 @@ function renderArchonDialogueNode(node) {
     const choices = Array.isArray(node.choices) && node.choices.length
         ? (() => {
             const first = node.choices[0];
-            const options = node.choices.map((choice, i) =>
-                `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" data-dialogue-choice="${i}">${escapeHtml(choice.label || 'Continuer')}</button>`
-            ).join('');
+            const options = node.choices.slice(1).map((choice, offset) => {
+                const i = offset + 1;
+                return `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" data-dialogue-choice="${i}">${escapeHtml(choice.label || 'Continuer')}</button>`;
+            }).join('');
             return `<div class="archon-dialogue-choice-picker" data-dialogue-picker>
-                <button type="button" class="archon-dialogue-choice archon-choice-picker-trigger" data-dialogue-trigger aria-expanded="false">${escapeHtml(first.label || 'Continuer')}</button>
+                <button type="button" class="archon-dialogue-choice archon-choice-picker-trigger" data-dialogue-trigger data-selected-choice="0" aria-expanded="false">${escapeHtml(first.label || 'Continuer')}</button>
                 <div class="archon-dialogue-choices archon-choice-picker-menu" hidden>${options}</div>
                 <div class="archon-dialogue-choice-result">${renderArchonDialogueNode(first.next)}</div>
                 <script type="application/json" class="archon-dialogue-choice-data">${JSON.stringify(node.choices).replace(/</g, '\\u003c')}</script>
@@ -3818,11 +3819,12 @@ function renderArchonQuests(grid) {
         // le libellé et tout le dialogue affiché, à chaque niveau.
         const nestedPickerHtml = (labels, responses) => {
             if (!Array.isArray(labels) || !labels.length) return '';
-            const options = labels.map((label, index) =>
-                `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" data-nested-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`
-            ).join('');
+            const options = labels.slice(1).map((label, offset) => {
+                const index = offset + 1;
+                return `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" data-nested-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`;
+            }).join('');
             return `<div class="archon-nested-choice-picker" data-nested-picker>
-                <button type="button" class="archon-dialogue-choice archon-choice-picker-trigger" data-nested-trigger aria-expanded="false">${escapeHtml(labels[0] || 'Réponse 1')}</button>
+                <button type="button" class="archon-dialogue-choice archon-choice-picker-trigger" data-nested-trigger data-selected-choice="0" aria-expanded="false">${escapeHtml(labels[0] || 'Réponse 1')}</button>
                 <div class="archon-dialogue-choices archon-choice-picker-menu" hidden>${options}</div>
                 <div class="archon-text-choice-result archon-nested-text-result">${formatChoiceLines(responses?.[0] || [])}</div>
                 <script type="application/json" class="archon-nested-choice-data">${JSON.stringify({ labels, responses }).replace(/</g, '\\u003c')}</script>
@@ -3872,9 +3874,10 @@ function renderArchonQuests(grid) {
                 const prompt = group.querySelector('.archon-text-choice-prompt');
                 const picker = document.createElement('div');
                 picker.className = 'archon-choice-picker';
+                picker.dataset.choiceLabels = JSON.stringify(labels);
                 picker.innerHTML = `
-                    <button type="button" class="archon-dialogue-choice archon-choice-picker-trigger" data-choice-trigger aria-expanded="false">${escapeHtml(labels[0])}</button>
-                    <div class="archon-dialogue-choices archon-choice-picker-menu" hidden>${labels.map((label, index) => `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`).join('')}</div>
+                    <button type="button" class="archon-dialogue-choice archon-choice-picker-trigger" data-choice-trigger data-selected-choice="0" aria-expanded="false">${escapeHtml(labels[0])}</button>
+                    <div class="archon-dialogue-choices archon-choice-picker-menu" hidden>${labels.slice(1).map((label, offset) => { const index = offset + 1; return `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`; }).join('')}</div>
                     <div class="archon-text-choice-result">${classicChoiceContent(group, variants, 0)}</div>`;
                 group.querySelectorAll(':scope > .archon-dialogue-choices').forEach(element => element.remove());
                 if (prompt) prompt.remove();
@@ -3884,6 +3887,13 @@ function renderArchonQuests(grid) {
         };
 
         initializeClassicChoiceGroups(body);
+
+        const refreshChoiceMenu = (menu, labels, selectedIndex, attribute) => {
+            menu.innerHTML = labels.map((label, index) => ({ label, index }))
+                .filter(item => item.index !== selectedIndex)
+                .map(item => `<button type="button" class="archon-dialogue-choice archon-choice-picker-option" ${attribute}="${item.index}">${escapeHtml(item.label || `Réponse ${item.index + 1}`)}</button>`)
+                .join('');
+        };
 
         if (!modal.dataset.archonChoiceHandlersBound) {
             modal.dataset.archonChoiceHandlersBound = 'true';
@@ -3912,6 +3922,8 @@ function renderArchonQuests(grid) {
                     if (!group || !triggerButton || !menu || !result) return;
                     const index = Number(mainOption.dataset.textChoice);
                     triggerButton.textContent = mainOption.textContent.trim();
+                    triggerButton.dataset.selectedChoice = String(index);
+                    refreshChoiceMenu(menu, JSON.parse(picker.dataset.choiceLabels || '[]'), index, 'data-text-choice');
                     menu.hidden = true;
                     triggerButton.setAttribute('aria-expanded', 'false');
                     result.innerHTML = classicChoiceContent(group, variants, index);
@@ -3930,6 +3942,8 @@ function renderArchonQuests(grid) {
                     if (!picker || !triggerButton || !menu || !result || !choiceData) return;
                     const index = Number(nestedOption.dataset.nestedChoice);
                     triggerButton.textContent = choiceData.labels[index] || `Réponse ${index + 1}`;
+                    triggerButton.dataset.selectedChoice = String(index);
+                    refreshChoiceMenu(menu, choiceData.labels, index, 'data-nested-choice');
                     menu.hidden = true;
                     triggerButton.setAttribute('aria-expanded', 'false');
                     result.innerHTML = formatChoiceLines(choiceData.responses?.[index] || []);
@@ -3950,6 +3964,8 @@ function renderArchonQuests(grid) {
                     const selected = choices[index];
                     if (!selected) return;
                     triggerButton.textContent = selected.label || 'Continuer';
+                    triggerButton.dataset.selectedChoice = String(index);
+                    refreshChoiceMenu(menu, choices.map(choice => choice.label || 'Continuer'), index, 'data-dialogue-choice');
                     menu.hidden = true;
                     triggerButton.setAttribute('aria-expanded', 'false');
                     result.innerHTML = renderArchonDialogueNode(selected.next);
