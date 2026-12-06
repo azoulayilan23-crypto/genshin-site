@@ -3154,7 +3154,7 @@ function renderArchonContent(content) {
                     let inheritedResponseSpeaker = '';
                     const normalizedResponseParts = responseParts.map(part => {
                         if (!part) return '';
-                        const speakerMatch = part.match(/^([^:：]{1,35}?)\\s*[：:]\\s*(.*)$/);
+                        const speakerMatch = part.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
                         if (speakerMatch) {
                             inheritedResponseSpeaker = speakerMatch[1].trim();
                             return part;
