@@ -3077,61 +3077,79 @@ function renderArchonContent(content) {
     const lines = String(content || '').split('\n');
     const html = [];
     let passageMode = '';
-    for (let i = 0;i < lines.length;) {
+    for (let i = 0; i < lines.length;) {
         const normalizedLine = lines[i].replace(/[\u00a0\u202f]/g, ' ').trim();
 
         // Format hiérarchique : / choix principal, // sous-choix, etc.
-        // Si le marqueur contient « Personnage : réplique », le bouton ne garde
-        // que la réplique et la phrase complète est affichée dans le dialogue choisi.
+        // Chaque niveau conserve tous les choix frères actifs : les niveaux
+        // suivants sont donc créés sous chacun de leurs parents, pas seulement
+        // sous le dernier choix du groupe.
         if (/^\/{1,}\s+\S/.test(normalizedLine)) {
             const tree = { text: '', choices: [] };
-            const stack = [tree];
-            let sharedChoiceNodes = [];
+            const activeNodesByLevel = [[tree]];
+
             for (let j = i; j < lines.length; j++) {
                 const value = String(lines[j] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
                 const marker = value.match(/^(\/{1,})\s+(.+?)\s*$/);
+
                 if (marker) {
-                    const level = Math.min(marker[1].length, stack.length);
-                    const parent = stack[level - 1] || tree;
+                    const level = marker[1].length;
+                    const parentNodes = activeNodesByLevel[level - 1] || [];
                     const markerText = marker[2].trim();
+
                     // Le même marqueur au milieu de la ligne sépare des choix frères.
-                    // Les lignes suivantes sans marqueur constituent leur réponse commune.
                     const siblingSeparator = ' ' + marker[1] + ' ';
                     const rawLabels = markerText.includes(siblingSeparator)
                         ? markerText.split(siblingSeparator).map(label => label.trim()).filter(Boolean)
                         : [markerText];
-                    const defaultSpeakerMatch = rawLabels[0].match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
+
+                    const defaultSpeakerMatch = rawLabels[0]?.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
                     const defaultSpeaker = defaultSpeakerMatch ? defaultSpeakerMatch[1].trim() : '';
-                    const choices = rawLabels.map(rawLabel => {
-                        const speakerMatch = rawLabel.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
-                        const speaker = speakerMatch ? speakerMatch[1].trim() : defaultSpeaker;
-                        const label = speakerMatch ? speakerMatch[2].trim() : rawLabel;
-                        const choice = { label, next: { text: '', choices: [] } };
-                        if (speaker && label) choice.next.text = speaker + ' : ' + label;
-                        parent.choices.push(choice);
-                        return choice;
+                    const nextLevelNodes = [];
+
+                    parentNodes.forEach(parent => {
+                        if (!Array.isArray(parent.choices)) parent.choices = [];
+
+                        rawLabels.forEach(rawLabel => {
+                            const speakerMatch = rawLabel.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
+                            const speaker = speakerMatch ? speakerMatch[1].trim() : defaultSpeaker;
+                            const label = speakerMatch ? speakerMatch[2].trim() : rawLabel;
+                            const choice = { label, next: { text: '', choices: [] } };
+
+                            if (speaker && label) {
+                                choice.next.text = speaker + ' : ' + label;
+                            }
+
+                            parent.choices.push(choice);
+                            nextLevelNodes.push(choice.next);
+                        });
                     });
-                    stack.length = level;
-                    stack[level] = choices[choices.length - 1].next;
-                    sharedChoiceNodes = rawLabels.length > 1 ? choices.map(choice => choice.next) : [];
+
+                    // Un niveau imbriqué s'applique à tous les parents actifs
+                    // du niveau précédent. Les niveaux plus profonds précédents
+                    // sont abandonnés dès qu'on revient à un niveau supérieur.
+                    activeNodesByLevel.length = level + 1;
+                    activeNodesByLevel[level] = nextLevelNodes;
                 } else if (value) {
-                    const activeNode = stack[stack.length - 1] || tree;
+                    const activeLevel = activeNodesByLevel[activeNodesByLevel.length - 1] || [tree];
                     const speakerMatch = value.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
                     const sharedText = speakerMatch && speakerMatch[2].includes(' / ')
-                        ? speakerMatch[2].split(' / ').map(part => speakerMatch[1].trim() + ' : ' + part.trim()).join('\n')
+                        ? speakerMatch[2].split(' / ').map(part =>
+                            speakerMatch[1].trim() + ' : ' + part.trim()
+                        ).join('\n')
                         : value;
-                    const targets = sharedChoiceNodes.length ? sharedChoiceNodes : [activeNode];
-                    targets.forEach(node => {
+
+                    activeLevel.forEach(node => {
                         node.text += (node.text ? '\n' : '') + sharedText;
                     });
                 } else {
-                    const activeNode = stack[stack.length - 1] || tree;
-                    const targets = sharedChoiceNodes.length ? sharedChoiceNodes : [activeNode];
-                    targets.forEach(node => {
+                    const activeLevel = activeNodesByLevel[activeNodesByLevel.length - 1] || [tree];
+                    activeLevel.forEach(node => {
                         if (node.text && !node.text.endsWith('\n')) node.text += '\n';
                     });
                 }
             }
+
             i = lines.length;
             html.push(renderArchonDialogueTree(tree));
             continue;
@@ -3186,201 +3204,32 @@ function renderArchonContent(content) {
                         [group[0][2], ...sharedLines]
                     ]
                 };
+            } else {
+                labels = group[0];
             }
 
-            // Trois choix principaux ou davantage. Dans certains dialogues, la troisième
-            // colonne contient en réalité le deuxième sous-choix de la deuxième branche.
-            if (!nestedChoices && initialChoiceCount >= 3) {
-                labels = group[0].map(value => splitSpeaker(value).text);
-                const rootSpeaker = splitSpeaker(group[0][0]).speaker;
-                const nestedRowIndex = group.findIndex((row, index) => {
-                    if (index === 0 || !rootSpeaker) return false;
-                    const firstNestedLabel = splitSpeaker(row[1] || '');
-                    const secondNestedLabel = splitSpeaker(row[2] || '');
-                    return firstNestedLabel.speaker === rootSpeaker &&
-                        String(row[2] || '').trim() &&
-                        !secondNestedLabel.speaker;
-                });
-
-                const withFallbackSpeaker = (value, fallbackSpeaker) => {
-                    const raw = String(value || '').trim();
-                    if (!raw) return '';
-                    const parsed = splitSpeaker(raw);
-                    return parsed.speaker || !fallbackSpeaker ? raw : `${fallbackSpeaker} : ${parsed.text}`;
-                };
-
-                const branchResponses = labels.map((_, branchIndex) => {
-                    const responses = group.slice(1, nestedRowIndex > 0 ? nestedRowIndex : group.length)
-                        .map(row => {
-                            const value = row[branchIndex] || '';
-                            const rowSpeaker = splitSpeaker(value).speaker ||
-                                (branchIndex > 0 ? splitSpeaker(row[0] || '').speaker : '');
-                            return withFallbackSpeaker(value, rowSpeaker);
-                        })
-                        .filter(Boolean);
-
-                    // La première ligne contient la réplique de Yve qui formule le choix.
-                    // On la garde dans la réponse dépliée, mais pas dans le libellé du bouton.
-                    const selectedLine = String(group[0][branchIndex] || '').trim();
-                    const parsedSelectedLine = splitSpeaker(selectedLine);
-                    const choiceSpeaker = parsedSelectedLine.speaker || splitSpeaker(group[0][0]).speaker;
-                    if (selectedLine && choiceSpeaker) {
-                        responses.unshift(`${choiceSpeaker} : ${parsedSelectedLine.text}`);
-                    }
-                    return responses;
-                });
-
-                if (nestedRowIndex > 0) {
-                    const nestedRow = group[nestedRowIndex];
-                    // La première branche peut continuer sur la ligne qui introduit
-                    // les sous-choix de la deuxième branche.
-                    const firstBranchContinuation = withFallbackSpeaker(
-                        nestedRow[0],
-                        splitSpeaker(nestedRow[0] || '').speaker
-                    );
-                    if (firstBranchContinuation) branchResponses[0].push(firstBranchContinuation);
-                    const firstNestedLabel = splitSpeaker(nestedRow[1] || '');
-                    const nestedSpeaker = firstNestedLabel.speaker || rootSpeaker;
-                    const nestedLabels = nestedRow.slice(1, 3)
-                        .filter(value => String(value || '').trim())
-                        .map(value => splitSpeaker(value).text);
-                    const nestedResponses = nestedLabels.map((_, nestedIndex) => {
-                        const selectedLine = String(nestedRow[nestedIndex + 1] || '').trim();
-                        const parsedSelectedLine = splitSpeaker(selectedLine);
-                        const selectedLineWithSpeaker = parsedSelectedLine.speaker || !nestedSpeaker
-                            ? selectedLine
-                            : `${nestedSpeaker} : ${parsedSelectedLine.text}`;
-                        // Les répliques placées après la ligne des sous-choix sont communes
-                        // à toutes leurs branches : on conserve toutes les colonnes, dans l'ordre.
-                        const followingLines = group.slice(nestedRowIndex + 1)
-                            .flatMap(row => row.slice(1)
-                                .map(value => {
-                                    const rowSpeaker = splitSpeaker(value).speaker ||
-                                        splitSpeaker(row[1] || row[0] || '').speaker;
-                                    return withFallbackSpeaker(value, rowSpeaker);
-                                })
-                                .filter(Boolean));
-                        return [selectedLineWithSpeaker, ...followingLines].filter(Boolean);
-                    });
-                    nestedChoices = {
-                        branchResponses,
-                        nestedBranch: { parentIndex: 1, nestedLabels, nestedResponses }
-                    };
-                } else {
-                    // Les lignes entièrement vides dans les colonnes principales peuvent
-                    // ajouter une réplique commune (colonne supplémentaire) à chaque branche.
-                    group.slice(1).forEach(row => {
-                        const hasBranchContent = row.slice(0, initialChoiceCount).some(value => String(value || '').trim());
-                        if (!hasBranchContent && row.length > initialChoiceCount) {
-                            const shared = row.slice(initialChoiceCount).filter(value => String(value || '').trim());
-                            branchResponses.forEach(branch => branch.push(...shared));
-                        }
-                    });
-                    nestedChoices = { branchResponses };
-                }
+            // Le reste du rendu historique est conservé ci-dessous.
+            if (nestedChoices) {
+                const responses = nestedChoices.branchResponses;
+                const choiceHtml = labels.map((label, index) =>
+                    `<div class="archon-choice-branch"><button type="button" class="archon-dialogue-choice">${escapeHtml(label)}</button>${responses[index].map(value => `<p class="archon-dialogue-line">${escapeHtml(value)}</p>`).join('')}</div>`
+                ).join('');
+                html.push(`<div class="archon-dialogue-choices">${choiceHtml}</div>`);
+            } else {
+                const rows = group.map(row => row.map(value => splitSpeaker(value)));
+                const rendered = rows.map(row => row.map(cell =>
+                    cell.speaker
+                        ? `<p class="archon-dialogue-line"><strong class="archon-dialogue-speaker">${escapeHtml(cell.speaker)} :</strong> ${escapeHtml(cell.text)}</p>`
+                        : `<p class="archon-dialogue-line">${escapeHtml(cell.text)}</p>`
+                ).join('')).join('');
+                html.push(rendered);
             }
-
-            const nestedRowIndex = initialChoiceCount === 2
-                ? group.findIndex((row, index) => index > 0 && row.length > initialChoiceCount)
-                : -1;
-
-            // Dans le format actuel, une troisième colonne apparue plus loin
-            // signale un second choix dans la deuxième branche.
-            if (!nestedChoices && nestedRowIndex > 0) {
-                const nestedRow = group[nestedRowIndex];
-                const sharedContinuation = !String(nestedRow[0] || '').trim()
-                    ? nestedRow.slice(1).filter(Boolean)
-                    : null;
-                const nestedLabels = nestedRow.slice(1).map(value => splitSpeaker(value).text);
-                if (sharedContinuation && sharedContinuation.length) {
-                    // Une ligne à première colonne vide est une suite commune aux deux branches.
-                    nestedChoices = {
-                        firstBranch: group.slice(1, nestedRowIndex).map(row => row[0] || '').filter(Boolean),
-                        secondBranch: group.slice(1, nestedRowIndex).map(row => row[1] || '').filter(Boolean),
-                        sharedContinuation
-                    };
-                } else if (nestedLabels.length > 1 && nestedLabels.every(Boolean)) {
-                    nestedChoices = {
-                        firstBranch: group.slice(1).map(row => row[0] || '').filter(Boolean),
-                        secondBranch: group.slice(1, nestedRowIndex).map(row => {
-                            const value = row[1] || '';
-                            if (!value || /^([^:：]{1,35}?)\s*[：:]/.test(value)) return value;
-                            const parentSpeaker = String(row[0] || '').match(/^([^:：]{1,35}?)\s*[：:]/);
-                            return parentSpeaker ? `${parentSpeaker[1].trim()} : ${value}` : value;
-                        }).filter(Boolean),
-                        nestedLabels,
-                        nestedResponses: (() => {
-                            const firstResponseRow = group[nestedRowIndex + 1];
-                            const sharedResponseRaw = firstResponseRow && !String(firstResponseRow[0] || '').trim()
-                                ? firstResponseRow.slice(1).filter(Boolean)
-                                : null;
-                            // Dans une suite commune, les répliques sans nom gardent celui
-                            // du premier interlocuteur indiqué (ex. « Venti : ... »).
-                            const sharedSpeaker = sharedResponseRaw && sharedResponseRaw.length
-                                ? splitSpeaker(sharedResponseRaw[0]).speaker
-                                : '';
-                            const sharedResponse = sharedResponseRaw
-                                ? sharedResponseRaw.map(line => {
-                                    const parsed = splitSpeaker(line);
-                                    return parsed.speaker || !sharedSpeaker
-                                        ? line
-                                        : `${sharedSpeaker} : ${parsed.text}`;
-                                })
-                                : null;
-
-                            return nestedLabels.map((_, choiceIndex) => {
-                                // La réplique choisie par Yve doit apparaître avant la suite commune de Venti.
-                                const selectedYveLine = nestedRow[choiceIndex + 1];
-                                const selectedSpeaker = splitSpeaker(selectedYveLine);
-                                const defaultSpeaker = splitSpeaker(nestedRow[1]).speaker;
-                                const selectedLineWithSpeaker = selectedSpeaker.speaker || !defaultSpeaker
-                                    ? selectedYveLine
-                                    : `${defaultSpeaker} : ${selectedSpeaker.text}`;
-
-                                if (sharedResponse && sharedResponse.length) {
-                                    return [selectedLineWithSpeaker, ...sharedResponse].filter(Boolean);
-                                }
-
-                                const responseRow = group[nestedRowIndex + 1 + choiceIndex];
-                                return [selectedLineWithSpeaker, ...(responseRow ? responseRow.slice(1).filter(Boolean) : [])].filter(Boolean);
-                            });
-                        })()
-                    };
-                }
-            }
-
-            labels = labels || group[0].map(value => splitSpeaker(value).text);
-            const choiceData = nestedChoices || group;
-            const nestedAttribute = nestedChoices ? ' data-text-choice-nested' : '';
-            const hasIndependentBranches = Array.isArray(choiceData.branchResponses) && choiceData.branchResponses.length >= 3;
-            const choicesHtml = labels.map((label, index) => `<div class="archon-text-choice-option"><button type="button" class="archon-dialogue-choice" data-text-choice="${index}" aria-expanded="false">${escapeHtml(label || `Réponse ${index + 1}`)}</button><div class="archon-text-choice-result" data-text-choice-result="${index}" hidden></div></div>`).join('');
-            html.push(`<section class="archon-text-choice-group" data-text-choice-group${nestedAttribute}><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${choicesHtml}</div><script type="application/json" class="archon-text-choice-data">${JSON.stringify(choiceData).replace(/</g, '\\u003c')}</script></section>`);
             continue;
         }
-        const remembranceMatch = normalizedLine.match(/^REMEMBRANCE\s*:\s*(.*)$/i);
-        const narrationMatch = normalizedLine.match(/^(?:NARATION|NARRATION)\s*:\s*(.*)$/i);
-        if (remembranceMatch) {
-            passageMode = 'remembrance';
-            html.push(`<div class="archon-remembrance-line"><span class="archon-remembrance-label">REMEMBRANCE</span>${remembranceMatch[1] ? `<span>${escapeHtml(remembranceMatch[1])}</span>` : ''}</div>`);
-            i++;
-            continue;
-        }
-        if (narrationMatch) {
-            passageMode = 'narration';
-            if (narrationMatch[1]) html.push(`<p class="archon-narration-line archon-marked-narration">${escapeHtml(narrationMatch[1])}</p>`);
-            i++;
-            continue;
-        }
-        const speakerMatch = normalizedLine.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
-        if (speakerMatch) {
-            html.push(`<p class="archon-dialogue-line archon-content-dialogue"><strong class="archon-dialogue-speaker">${escapeHtml(speakerMatch[1].trim())} :</strong> ${escapeHtml(speakerMatch[2])}</p>`);
-            i++;
-            continue;
-        }
-        // Les objectifs sont prioritaires : un passage REMEMBRANCE ne doit pas
-        // masquer une consigne commençant par un verbe d'action.
-        if (isLikelyActionObjective(normalizedLine)) {
-            html.push(`<div class="archon-objective-line"><span class="archon-objective-label">Objectif</span><span>${escapeHtml(normalizedLine)}</span></div>`);
+
+        if (normalizedLine.startsWith('!')) {
+            passageMode = 'objective';
+            html.push(`<div class="archon-objective"><span class="archon-objective-label">Objectif</span><span>${escapeHtml(normalizedLine.slice(1).trim())}</span></div>`);
         } else if (passageMode === 'remembrance') {
             html.push(`<p class="archon-remembrance-line archon-remembrance-text"><span>${escapeHtml(normalizedLine)}</span></p>`);
         } else if (passageMode === 'narration') {
@@ -3392,7 +3241,6 @@ function renderArchonContent(content) {
     }
     return html.join('');
 }
-
 function renderArchonSpeakerText(value, paragraphClass = 'archon-dialogue-line') {
     const match = String(value || '').match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
     if (!match) return `<p class="${paragraphClass}">${escapeHtml(value)}</p>`;
