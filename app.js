@@ -3733,6 +3733,8 @@ function renderArchonQuests(grid) {
             });
         };
 
+        if (!modal.dataset.archonChoiceHandlersBound) {
+            modal.dataset.archonChoiceHandlersBound = 'true';
         modal.addEventListener('click', event => {
             const button = event.target.closest('[data-text-choice], [data-nested-choice], [data-dialogue-choice]');
             if (!button || !modal.contains(button)) return;
@@ -3821,6 +3823,7 @@ function renderArchonQuests(grid) {
                 return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`;
             }).join('');
         });
+        }
  modal.classList.add('open'); }));
     grid.querySelectorAll('[data-quest-edit]').forEach(b => b.addEventListener('click', () => { const [mi, si, qi] = b.dataset.questEdit.split(':').map(Number); archonEditTarget = { type: 'quest', mi, si, qi }; renderArchonQuests(grid); }));
     grid.querySelectorAll('[data-quest-delete]').forEach(b => { b.addEventListener('click', async () => { const [mi, si, qi] = b.dataset.questDelete.split(':').map(Number); if (await askDeleteConfirmation('Supprimer cette quête ?')) { archonChapters[mi].subchapters[si].quests.splice(qi, 1); await saveArchonChapters(); renderArchonQuests(grid); } }); });
