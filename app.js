@@ -3216,10 +3216,8 @@ function renderArchonContent(content) {
             const choiceData = nestedChoices || group;
             const nestedAttribute = nestedChoices ? ' data-text-choice-nested' : '';
             const hasIndependentBranches = Array.isArray(choiceData.branchResponses) && choiceData.branchResponses.length >= 3;
-            const choicesHtml = hasIndependentBranches
-                ? labels.map((label, index) => `<div class="archon-text-choice-option"><button type="button" class="archon-dialogue-choice" data-text-choice="${index}" aria-expanded="false">${escapeHtml(label || `Réponse ${index + 1}`)}</button><div class="archon-text-choice-result" data-text-choice-result="${index}" hidden></div></div>`).join('')
-                : labels.map((label, index) => `<button type="button" class="archon-dialogue-choice" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`).join('');
-            html.push(`<section class="archon-text-choice-group" data-text-choice-group${nestedAttribute}><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${choicesHtml}</div>${hasIndependentBranches ? '' : '<div class="archon-text-choice-result" hidden></div>'}<script type="application/json" class="archon-text-choice-data">${JSON.stringify(choiceData).replace(/</g, '\\u003c')}</script></section>`);
+            const choicesHtml = labels.map((label, index) => `<div class="archon-text-choice-option"><button type="button" class="archon-dialogue-choice" data-text-choice="${index}" aria-expanded="false">${escapeHtml(label || `Réponse ${index + 1}`)}</button><div class="archon-text-choice-result" data-text-choice-result="${index}" hidden></div></div>`).join('');
+            html.push(`<section class="archon-text-choice-group" data-text-choice-group${nestedAttribute}><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${choicesHtml}</div><script type="application/json" class="archon-text-choice-data">${JSON.stringify(choiceData).replace(/</g, '\\u003c')}</script></section>`);
             continue;
         }
         const remembranceMatch = normalizedLine.match(/^REMEMBRANCE\s*:\s*(.*)$/i);
@@ -3726,71 +3724,78 @@ function renderArchonQuests(grid) {
                 return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`;
             }).join('');
 
-            // Plusieurs choix principaux : chaque branche se déplie et se replie sans masquer les autres.
-            if (Array.isArray(variants.branchResponses) && variants.branchResponses.length >= 3) {
-                group.querySelectorAll('[data-text-choice]').forEach(button => button.addEventListener('click', () => {
-                    const index = Number(button.dataset.textChoice);
-                    const result = group.querySelector(`[data-text-choice-result="${index}"]`);
-                    if (!result) return;
-                    const willOpen = result.hidden;
-                    result.hidden = !willOpen;
-                    button.setAttribute('aria-expanded', String(willOpen));
-                    result.innerHTML = willOpen ? formatLines(variants.branchResponses[index] || []) : '';
-                }));
-                return;
-            }
+            const closeNestedChoices = container => {
+                container.querySelectorAll('[data-text-choice-result], .archon-nested-text-result').forEach(result => {
+                    result.hidden = true;
+                    result.innerHTML = '';
+                });
+                container.querySelectorAll('[data-text-choice], [data-nested-choice]').forEach(button => {
+                    button.setAttribute('aria-expanded', 'false');
+                });
+            };
 
-            if (group.hasAttribute('data-text-choice-nested')) {
-                group.querySelectorAll('[data-text-choice]').forEach(button => button.addEventListener('click', () => {
-                    const index = Number(button.dataset.textChoice);
-                    const result = group.querySelector('.archon-text-choice-result');
-                    const prompt = group.querySelector('.archon-text-choice-prompt');
-                    const choices = group.querySelector('.archon-dialogue-choices');
-                    result.hidden = false;
-                    prompt.textContent = 'Votre réponse :';
-                    choices.hidden = true;
+            // Tous les niveaux fonctionnent de la même façon : chaque choix possède
+            // son propre panneau. Replier un parent efface aussi tous ses descendants.
+            group.querySelectorAll('[data-text-choice]').forEach(button => button.addEventListener('click', () => {
+                const index = Number(button.dataset.textChoice);
+                const result = group.querySelector(`[data-text-choice-result="${index}"]`);
+                if (!result) return;
 
-                    if (Array.isArray(variants.branchResponses)) {
-                        result.innerHTML = formatLines(variants.branchResponses[index] || []);
-                        return;
-                    }
+                const willOpen = result.hidden;
+                if (!willOpen) {
+                    closeNestedChoices(result);
+                    result.hidden = true;
+                    result.innerHTML = '';
+                    button.setAttribute('aria-expanded', 'false');
+                    return;
+                }
 
+                result.hidden = false;
+                button.setAttribute('aria-expanded', 'true');
+
+                if (Array.isArray(variants.branchResponses)) {
+                    result.innerHTML = formatLines(variants.branchResponses[index] || []);
+                    return;
+                }
+
+                if (group.hasAttribute('data-text-choice-nested')) {
                     if (index === 0) {
                         result.innerHTML = formatLines(variants.firstBranch || []);
                         return;
                     }
 
-                    result.innerHTML = `${formatLines(variants.secondBranch || [])}<p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices archon-nested-text-choices">${(variants.nestedLabels || []).map((label, nestedIndex) => `<button type="button" class="archon-dialogue-choice" data-nested-choice="${nestedIndex}">${escapeHtml(label)}</button>`).join('')}</div><div class="archon-text-choice-result archon-nested-text-result" hidden></div>`;
-                    const nestedChoices = result.querySelector('.archon-nested-text-choices');
-                    const nestedResult = result.querySelector('.archon-nested-text-result');
+                    const nestedOptions = (variants.nestedLabels || []).map((label, nestedIndex) =>
+                        `<div class="archon-text-choice-option"><button type="button" class="archon-dialogue-choice" data-nested-choice="${nestedIndex}" aria-expanded="false">${escapeHtml(label || `Réponse ${nestedIndex + 1}`)}</button><div class="archon-text-choice-result archon-nested-text-result" data-nested-result="${nestedIndex}" hidden></div></div>`
+                    ).join('');
+                    result.innerHTML = `${formatLines(variants.secondBranch || [])}${nestedOptions ? '<p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices archon-nested-text-choices">' + nestedOptions + '</div>' : ''}${formatLines(variants.sharedContinuation || [])}`;
+
                     result.querySelectorAll('[data-nested-choice]').forEach(nestedButton => nestedButton.addEventListener('click', () => {
                         const nestedIndex = Number(nestedButton.dataset.nestedChoice);
-                        nestedChoices.hidden = true;
-                        nestedResult.hidden = false;
-                        nestedResult.innerHTML = formatLines((variants.nestedResponses || [])[nestedIndex] || []);
+                        const nestedResult = result.querySelector(`[data-nested-result="${nestedIndex}"]`);
+                        if (!nestedResult) return;
+                        const nestedWillOpen = nestedResult.hidden;
+                        nestedResult.hidden = !nestedWillOpen;
+                        nestedButton.setAttribute('aria-expanded', String(nestedWillOpen));
+                        nestedResult.innerHTML = nestedWillOpen
+                            ? formatLines((variants.nestedResponses || [])[nestedIndex] || [])
+                            : '';
                     }));
-                }));
-                return;
-            }
+                    return;
+                }
 
-            group.querySelectorAll('[data-text-choice]').forEach(button => button.addEventListener('click', () => {
-                const index = Number(button.dataset.textChoice), result = group.querySelector('.archon-text-choice-result');
-                result.hidden = false;
                 const seen = new Set();
                 result.innerHTML = variants.map(line => {
-                    const raw = String(line[Math.min(index, line.length - 1)] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
-                    const original = String(line[0] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
-                    const parsed = raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
-                    const originalParsed = original.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
+                    const raw = String(line[Math.min(index, line.length - 1)] || '').replace(/[\\u00a0\\u202f]/g, ' ').trim();
+                    const original = String(line[0] || '').replace(/[\\u00a0\\u202f]/g, ' ').trim();
+                    const parsed = raw.match(/^([^:：]{1,50}?)\\s*[：:]\\s*(.*)$/);
+                    const originalParsed = original.match(/^([^:：]{1,50}?)\\s*[：:]\\s*(.*)$/);
                     const speaker = parsed ? parsed[1].trim() : (originalParsed ? originalParsed[1].trim() : '');
                     const dialogue = parsed ? parsed[2].trim() : raw;
-                    const key = (speaker + '|' + dialogue).replace(/\s+/g, ' ').toLocaleLowerCase('fr');
+                    const key = (speaker + '|' + dialogue).replace(/\\s+/g, ' ').toLocaleLowerCase('fr');
                     if (!dialogue || seen.has(key)) return '';
                     seen.add(key);
                     return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`;
                 }).join('');
-                group.querySelector('.archon-text-choice-prompt').textContent = 'Votre réponse :';
-                group.querySelector('.archon-dialogue-choices').hidden = true;
             }));
         });
         modal.querySelectorAll('.archon-interactive-dialogue').forEach(box => { let currentNode = q.dialogueTree; box.addEventListener('click', ev => { const btn = ev.target.closest('[data-dialogue-choice]'); if (!btn) return; const next = currentNode.choices?.[Number(btn.dataset.dialogueChoice)]?.next; if (!next) return; currentNode = next; box.innerHTML = renderArchonDialogueNode(currentNode); }); }); modal.classList.add('open'); }));
