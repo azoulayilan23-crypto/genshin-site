@@ -3258,8 +3258,10 @@ function renderArchonContent(content) {
 
 function renderArchonDialogueNode(node) {
     if (!node || typeof node !== 'object') return '';
-    const line = node.text ? `<p class="archon-dialogue-line">${escapeHtml(node.speaker ? node.speaker + ' : ' : '')}${escapeHtml(node.text).replace(/\n/g, '<br>')}</p>` : '';
-    const choices = Array.isArray(node.choices) && node.choices.length ? `<div class="archon-dialogue-choices">${node.choices.map((choice, i) => `<button type="button" class="archon-dialogue-choice" data-dialogue-choice="${i}">${escapeHtml(choice.label || 'Continuer')}</button>`).join('')}</div>` : '';
+    const line = node.text ? `<p class="archon-dialogue-line">${escapeHtml(node.speaker ? node.speaker + ' : ' : '')}${escapeHtml(node.text).replace(/\\n/g, '<br>')}</p>` : '';
+    const choices = Array.isArray(node.choices) && node.choices.length
+        ? `<div class="archon-dialogue-choices">${node.choices.map((choice, i) => `<div class="archon-text-choice-option"><button type="button" class="archon-dialogue-choice" data-dialogue-choice="${i}" aria-expanded="false">${escapeHtml(choice.label || 'Continuer')}</button><div class="archon-dialogue-choice-result" hidden>${renderArchonDialogueNode(choice.next)}</div></div>`).join('')}</div>`
+        : '';
     return `${line}${choices}`;
 }
 function renderArchonDialogueTree(tree) {
@@ -3798,7 +3800,23 @@ function renderArchonQuests(grid) {
                 }).join('');
             }));
         });
-        modal.querySelectorAll('.archon-interactive-dialogue').forEach(box => { let currentNode = q.dialogueTree; box.addEventListener('click', ev => { const btn = ev.target.closest('[data-dialogue-choice]'); if (!btn) return; const next = currentNode.choices?.[Number(btn.dataset.dialogueChoice)]?.next; if (!next) return; currentNode = next; box.innerHTML = renderArchonDialogueNode(currentNode); }); }); modal.classList.add('open'); }));
+        modal.querySelectorAll('.archon-interactive-dialogue').forEach(box => {
+            box.addEventListener('click', ev => {
+                const btn = ev.target.closest('[data-dialogue-choice]');
+                if (!btn || !box.contains(btn)) return;
+                const result = btn.parentElement.querySelector('.archon-dialogue-choice-result');
+                if (!result) return;
+                const willOpen = result.hidden;
+                if (!willOpen) {
+                    result.querySelectorAll('.archon-dialogue-choice-result').forEach(child => {
+                        child.hidden = true;
+                        child.parentElement.querySelector('[data-dialogue-choice]')?.setAttribute('aria-expanded', 'false');
+                    });
+                }
+                result.hidden = !willOpen;
+                btn.setAttribute('aria-expanded', String(willOpen));
+            });
+        }); modal.classList.add('open'); }));
     grid.querySelectorAll('[data-quest-edit]').forEach(b => b.addEventListener('click', () => { const [mi, si, qi] = b.dataset.questEdit.split(':').map(Number); archonEditTarget = { type: 'quest', mi, si, qi }; renderArchonQuests(grid); }));
     grid.querySelectorAll('[data-quest-delete]').forEach(b => { b.addEventListener('click', async () => { const [mi, si, qi] = b.dataset.questDelete.split(':').map(Number); if (await askDeleteConfirmation('Supprimer cette quête ?')) { archonChapters[mi].subchapters[si].quests.splice(qi, 1); await saveArchonChapters(); renderArchonQuests(grid); } }); });
     if (editing && grid.querySelector('#archonEditSave')) {
