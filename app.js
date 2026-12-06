@@ -3126,16 +3126,31 @@ function renderArchonContent(content) {
                     activeNodesByLevel[level] = nextLevelNodes;
                 } else if (value) {
                     const activeLevel = activeNodesByLevel[activeNodesByLevel.length - 1] || [tree];
-                    const speakerMatch = value.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
-                    const sharedText = speakerMatch && speakerMatch[2].includes(' / ')
-                        ? speakerMatch[2].split(' / ').map(part =>
-                            speakerMatch[1].trim() + ' : ' + part.trim()
-                        ).join('\n')
-                        : value;
+                    const responseParts = value.split(' / ').map(part => part.trim()).filter(Boolean);
+                    const hasIndividualChoiceResponses =
+                        activeLevel.length > 1 &&
+                        responseParts.length === activeLevel.length &&
+                        responseParts.every(part => /^([^:：]{1,35}?)\s*[：:]\s*.+$/.test(part));
 
-                    activeLevel.forEach(node => {
-                        node.text += (node.text ? '\n' : '') + sharedText;
-                    });
+                    if (hasIndividualChoiceResponses) {
+                        // Quand chaque choix frère possède sa propre réponse,
+                        // les segments séparés par « / » sont associés dans l'ordre.
+                        activeLevel.forEach((node, index) => {
+                            node.text += (node.text ? '\n' : '') + responseParts[index];
+                        });
+                    } else {
+                        // Sinon, la réplique reste commune à tous les choix.
+                        const speakerMatch = value.match(/^([^:：]{1,35}?)\s*[：:]\s*(.*)$/);
+                        const sharedText = speakerMatch && speakerMatch[2].includes(' / ')
+                            ? speakerMatch[2].split(' / ').map(part =>
+                                speakerMatch[1].trim() + ' : ' + part.trim()
+                            ).join('\n')
+                            : value;
+
+                        activeLevel.forEach(node => {
+                            node.text += (node.text ? '\n' : '') + sharedText;
+                        });
+                    }
                 } else {
                     const activeLevel = activeNodesByLevel[activeNodesByLevel.length - 1] || [tree];
                     activeLevel.forEach(node => {
