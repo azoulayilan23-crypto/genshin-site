@@ -3108,10 +3108,12 @@ function renderArchonContent(content) {
                 const leading = splitSpeaker(group[0][0]);
                 html.push(`<p class="archon-dialogue-line archon-content-dialogue">${leading.speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(leading.speaker)} :</strong> ` : ''}${escapeHtml(leading.text)}</p>`);
                 labels = group[0].slice(1).map(value => splitSpeaker(value).text);
+                const sharedLines = group.slice(1).flatMap(row => row.slice(1).filter(Boolean));
                 nestedChoices = {
-                    firstBranch: [],
-                    secondBranch: [],
-                    sharedContinuation: group.slice(1).flatMap(row => row.slice(1).filter(Boolean))
+                    branchResponses: [
+                        [group[0][1], ...sharedLines],
+                        [group[0][2], ...sharedLines]
+                    ]
                 };
             }
 
@@ -3672,9 +3674,8 @@ function renderArchonQuests(grid) {
                     prompt.textContent = 'Votre réponse :';
                     choices.hidden = true;
 
-                    if (Array.isArray(variants.sharedContinuation)) {
-                        const branch = index === 0 ? variants.firstBranch : variants.secondBranch;
-                        result.innerHTML = formatLines([...(branch || []), ...variants.sharedContinuation]);
+                    if (Array.isArray(variants.branchResponses)) {
+                        result.innerHTML = formatLines(variants.branchResponses[index] || []);
                         return;
                     }
 
