@@ -4002,7 +4002,7 @@ function renderArchonQuests(grid) {
                     const triggerButton = picker?.querySelector(':scope > [data-dialogue-trigger]');
                     const menu = picker?.querySelector(':scope > .archon-choice-picker-menu');
                     const result = picker?.querySelector(':scope > .archon-dialogue-choice-result');
-                    const data = picker?.querySelector('.archon-dialogue-choice-data');
+                    const data = picker?.querySelector(':scope > .archon-dialogue-choice-data');
                     let choices = [];
                     try { choices = JSON.parse(data?.textContent || '[]'); } catch (e) {}
                     if (!picker || !triggerButton || !menu || !result) return;
