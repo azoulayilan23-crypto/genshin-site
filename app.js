@@ -3123,6 +3123,26 @@ function renderArchonContent(content) {
                 };
             }
 
+            // Trois choix principaux ou davantage : chaque colonne initiale est une branche.
+            // Les lignes dont toutes les colonnes de branche sont vides peuvent ajouter une
+            // réplique commune (colonne supplémentaire) à chacune des branches.
+            if (!nestedChoices && initialChoiceCount >= 3) {
+                labels = group[0].map(value => splitSpeaker(value).text);
+                const branchResponses = labels.map(() => []);
+                group.slice(1).forEach(row => {
+                    for (let branchIndex = 0; branchIndex < initialChoiceCount; branchIndex++) {
+                        const value = String(row[branchIndex] || '').trim();
+                        if (value) branchResponses[branchIndex].push(value);
+                    }
+                    const hasBranchContent = row.slice(0, initialChoiceCount).some(value => String(value || '').trim());
+                    if (!hasBranchContent && row.length > initialChoiceCount) {
+                        const shared = row.slice(initialChoiceCount).filter(value => String(value || '').trim());
+                        branchResponses.forEach(branch => branch.push(...shared));
+                    }
+                });
+                nestedChoices = { branchResponses };
+            }
+
             const nestedRowIndex = initialChoiceCount === 2
                 ? group.findIndex((row, index) => index > 0 && row.length > initialChoiceCount)
                 : -1;
@@ -3195,7 +3215,11 @@ function renderArchonContent(content) {
             labels = labels || group[0].map(value => splitSpeaker(value).text);
             const choiceData = nestedChoices || group;
             const nestedAttribute = nestedChoices ? ' data-text-choice-nested' : '';
-            html.push(`<section class="archon-text-choice-group" data-text-choice-group${nestedAttribute}><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${labels.map((label, index) => `<button type="button" class="archon-dialogue-choice" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`).join('')}</div><div class="archon-text-choice-result" hidden></div><script type="application/json" class="archon-text-choice-data">${JSON.stringify(choiceData).replace(/</g, '\\u003c')}</script></section>`);
+            const hasIndependentBranches = Array.isArray(choiceData.branchResponses) && choiceData.branchResponses.length >= 3;
+            const choicesHtml = hasIndependentBranches
+                ? labels.map((label, index) => `<div class="archon-text-choice-option"><button type="button" class="archon-dialogue-choice" data-text-choice="${index}" aria-expanded="false">${escapeHtml(label || `Réponse ${index + 1}`)}</button><div class="archon-text-choice-result" data-text-choice-result="${index}" hidden></div></div>`).join('')
+                : labels.map((label, index) => `<button type="button" class="archon-dialogue-choice" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`).join('');
+            html.push(`<section class="archon-text-choice-group" data-text-choice-group${nestedAttribute}><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${choicesHtml}</div>${hasIndependentBranches ? '' : '<div class="archon-text-choice-result" hidden></div>'}<script type="application/json" class="archon-text-choice-data">${JSON.stringify(choiceData).replace(/</g, '\\u003c')}</script></section>`);
             continue;
         }
         const remembranceMatch = normalizedLine.match(/^REMEMBRANCE\s*:\s*(.*)$/i);
@@ -3701,6 +3725,20 @@ function renderArchonQuests(grid) {
                 if (!dialogue) return '';
                 return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`;
             }).join('');
+
+            // Plusieurs choix principaux : chaque branche se déplie et se replie sans masquer les autres.
+            if (Array.isArray(variants.branchResponses) && variants.branchResponses.length >= 3) {
+                group.querySelectorAll('[data-text-choice]').forEach(button => button.addEventListener('click', () => {
+                    const index = Number(button.dataset.textChoice);
+                    const result = group.querySelector(`[data-text-choice-result="${index}"]`);
+                    if (!result) return;
+                    const willOpen = result.hidden;
+                    result.hidden = !willOpen;
+                    button.setAttribute('aria-expanded', String(willOpen));
+                    result.innerHTML = willOpen ? formatLines(variants.branchResponses[index] || []) : '';
+                }));
+                return;
+            }
 
             if (group.hasAttribute('data-text-choice-nested')) {
                 group.querySelectorAll('[data-text-choice]').forEach(button => button.addEventListener('click', () => {
