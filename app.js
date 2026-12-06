@@ -3100,8 +3100,18 @@ function renderArchonContent(content) {
             // signale un second choix dans la deuxième branche.
             if (nestedRowIndex > 0) {
                 const nestedRow = group[nestedRowIndex];
+                const sharedContinuation = !String(nestedRow[0] || '').trim()
+                    ? nestedRow.slice(1).filter(Boolean)
+                    : null;
                 const nestedLabels = nestedRow.slice(1).map(value => splitSpeaker(value).text);
-                if (nestedLabels.length > 1 && nestedLabels.every(Boolean)) {
+                if (sharedContinuation && sharedContinuation.length) {
+                    // Une ligne à première colonne vide est une suite commune aux deux branches.
+                    nestedChoices = {
+                        firstBranch: group.slice(1, nestedRowIndex).map(row => row[0] || '').filter(Boolean),
+                        secondBranch: group.slice(1, nestedRowIndex).map(row => row[1] || '').filter(Boolean),
+                        sharedContinuation
+                    };
+                } else if (nestedLabels.length > 1 && nestedLabels.every(Boolean)) {
                     nestedChoices = {
                         firstBranch: group.slice(1).map(row => row[0] || '').filter(Boolean),
                         secondBranch: group.slice(1, nestedRowIndex).map(row => {
@@ -3638,6 +3648,12 @@ function renderArchonQuests(grid) {
                     result.hidden = false;
                     prompt.textContent = 'Votre réponse :';
                     choices.hidden = true;
+
+                    if (Array.isArray(variants.sharedContinuation)) {
+                        const branch = index === 0 ? variants.firstBranch : variants.secondBranch;
+                        result.innerHTML = formatLines([...(branch || []), ...variants.sharedContinuation]);
+                        return;
+                    }
 
                     if (index === 0) {
                         result.innerHTML = formatLines(variants.firstBranch || []);
