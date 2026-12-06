@@ -3836,14 +3836,8 @@ function renderArchonQuests(grid) {
                 if (!willOpen) collapseChoiceDescendants(result);
                 result.hidden = !willOpen;
                 button.setAttribute('aria-expanded', String(willOpen));
-                if (willOpen) {
-                    const group = button.closest('[data-text-choice-group]');
-                    const data = group?.querySelector('.archon-text-choice-data');
-                    let variants = {};
-                    try { variants = JSON.parse(data?.textContent || '{}'); } catch (e) {}
-                    const nestedResponses = variants.nestedBranch?.nestedResponses || variants.nestedResponses || [];
-                    result.innerHTML = formatChoiceLines(nestedResponses[Number(button.dataset.nestedChoice)] || []);
-                }
+                // Le contenu de chaque sous-choix est déjà préparé lors de
+                // l'ouverture du choix parent : ici, on ne fait que l'afficher/masquer.
                 return;
             }
 
@@ -3872,9 +3866,10 @@ function renderArchonQuests(grid) {
                 const branchLines = formatChoiceLines(variants.branchResponses[index] || []);
                 const nestedBranch = variants.nestedBranch;
                 const nestedOptions = nestedBranch && index === nestedBranch.parentIndex
-                    ? nestedBranch.nestedLabels.map((label, nestedIndex) =>
-                        `<div class="archon-text-choice-option"><button type="button" class="archon-dialogue-choice" data-nested-choice="${nestedIndex}" aria-expanded="false">${escapeHtml(label || `Réponse ${nestedIndex + 1}`)}</button><div class="archon-text-choice-result archon-nested-text-result" data-nested-result="${nestedIndex}" hidden></div></div>`
-                    ).join('')
+                    ? nestedBranch.nestedLabels.map((label, nestedIndex) => {
+                        const nestedResponseHtml = formatChoiceLines(nestedBranch.nestedResponses?.[nestedIndex] || []);
+                        return `<div class="archon-text-choice-option"><button type="button" class="archon-dialogue-choice" data-nested-choice="${nestedIndex}" aria-expanded="false">${escapeHtml(label || `Réponse ${nestedIndex + 1}`)}</button><div class="archon-text-choice-result archon-nested-text-result" data-nested-result="${nestedIndex}" hidden>${nestedResponseHtml}</div></div>`;
+                    }).join('')
                     : '';
                 const nestedPrompt = nestedOptions
                     ? '<p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices archon-nested-text-choices">' + nestedOptions + '</div>'
