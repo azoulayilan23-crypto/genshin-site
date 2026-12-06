@@ -3091,14 +3091,37 @@ function renderArchonContent(content) {
                 return match ? { speaker: match[1].trim(), text: match[2].trim() } : { speaker: '', text: String(value || '').trim() };
             };
             const initialChoiceCount = group[0].length;
+            let nestedChoices = null;
+            let labels;
+
+            // Certaines lignes commencent par une réplique suivie de deux choix :
+            // « Venti : ... / Yve : choix 1 / choix 2 ». Les lignes suivantes,
+            // dont la première colonne est vide, sont alors communes aux deux branches.
+            const hasLeadingDialogueAndTwoChoices =
+                initialChoiceCount === 3 &&
+                group.length > 1 &&
+                group.slice(1).every(row =>
+                    !String(row[0] || '').trim() && row.slice(1).some(value => String(value || '').trim())
+                );
+
+            if (hasLeadingDialogueAndTwoChoices) {
+                const leading = splitSpeaker(group[0][0]);
+                html.push(`<p class="archon-dialogue-line archon-content-dialogue">${leading.speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(leading.speaker)} :</strong> ` : ''}${escapeHtml(leading.text)}</p>`);
+                labels = group[0].slice(1).map(value => splitSpeaker(value).text);
+                nestedChoices = {
+                    firstBranch: [],
+                    secondBranch: [],
+                    sharedContinuation: group.slice(1).flatMap(row => row.slice(1).filter(Boolean))
+                };
+            }
+
             const nestedRowIndex = initialChoiceCount === 2
                 ? group.findIndex((row, index) => index > 0 && row.length > initialChoiceCount)
                 : -1;
-            let nestedChoices = null;
 
             // Dans le format actuel, une troisième colonne apparue plus loin
             // signale un second choix dans la deuxième branche.
-            if (nestedRowIndex > 0) {
+            if (!nestedChoices && nestedRowIndex > 0) {
                 const nestedRow = group[nestedRowIndex];
                 const sharedContinuation = !String(nestedRow[0] || '').trim()
                     ? nestedRow.slice(1).filter(Boolean)
@@ -3129,7 +3152,7 @@ function renderArchonContent(content) {
                 }
             }
 
-            const labels = group[0].map(value => splitSpeaker(value).text);
+            labels = labels || group[0].map(value => splitSpeaker(value).text);
             const choiceData = nestedChoices || group;
             const nestedAttribute = nestedChoices ? ' data-text-choice-nested' : '';
             html.push(`<section class="archon-text-choice-group" data-text-choice-group${nestedAttribute}><p class="archon-text-choice-prompt">Choisissez une réponse :</p><div class="archon-dialogue-choices">${labels.map((label, index) => `<button type="button" class="archon-dialogue-choice" data-text-choice="${index}">${escapeHtml(label || `Réponse ${index + 1}`)}</button>`).join('')}</div><div class="archon-text-choice-result" hidden></div><script type="application/json" class="archon-text-choice-data">${JSON.stringify(choiceData).replace(/</g, '\\u003c')}</script></section>`);
