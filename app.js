@@ -3825,7 +3825,7 @@ function renderArchonQuests(grid) {
                 <button type="button" class="archon-dialogue-choice archon-choice-picker-trigger" data-nested-trigger aria-expanded="false">${escapeHtml(labels[0] || 'Réponse 1')}</button>
                 <div class="archon-dialogue-choices archon-choice-picker-menu" hidden>${options}</div>
                 <div class="archon-text-choice-result archon-nested-text-result">${formatChoiceLines(responses?.[0] || [])}</div>
-                <script type="application/json" class="archon-nested-choice-data">${JSON.stringify({ labels, responses }).replace(/</g, '\\\\u003c')}</script>
+                <script type="application/json" class="archon-nested-choice-data">${JSON.stringify({ labels, responses }).replace(/</g, '\\u003c')}</script>
             </div>`;
         };
 
@@ -3846,13 +3846,13 @@ function renderArchonQuests(grid) {
 
             const seen = new Set();
             return (Array.isArray(variants) ? variants : []).map(line => {
-                const raw = String(line[Math.min(index, line.length - 1)] || '').replace(/[\\u00a0\\u202f]/g, ' ').trim();
-                const original = String(line[0] || '').replace(/[\\u00a0\\u202f]/g, ' ').trim();
-                const parsed = raw.match(/^([^:：]{1,50}?)\\s*[：:]\\s*(.*)$/);
-                const originalParsed = original.match(/^([^:：]{1,50}?)\\s*[：:]\\s*(.*)$/);
+                const raw = String(line[Math.min(index, line.length - 1)] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
+                const original = String(line[0] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
+                const parsed = raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
+                const originalParsed = original.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
                 const speaker = parsed ? parsed[1].trim() : (originalParsed ? originalParsed[1].trim() : '');
                 const dialogue = parsed ? parsed[2].trim() : raw;
-                const key = (speaker + '|' + dialogue).replace(/\\s+/g, ' ').toLocaleLowerCase('fr');
+                const key = (speaker + '|' + dialogue).replace(/\s+/g, ' ').toLocaleLowerCase('fr');
                 if (!dialogue || seen.has(key)) return '';
                 seen.add(key);
                 return `<p class="archon-text-choice-result-line">${speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(speaker)} :</strong> ` : ''}${escapeHtml(dialogue)}</p>`;
