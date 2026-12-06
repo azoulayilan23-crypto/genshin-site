@@ -3079,6 +3079,35 @@ function renderArchonContent(content) {
     let passageMode = '';
     for (let i = 0;i < lines.length;) {
         const normalizedLine = lines[i].replace(/[\u00a0\u202f]/g, ' ').trim();
+
+        // Nouveau format hiérarchique : un ou plusieurs « / » en début de ligne
+        // désignent un choix. Les lignes suivantes sont sa réponse jusqu'au prochain choix.
+        // Un niveau supplémentaire crée des choix à l'intérieur de la réponse précédente.
+        if (/^\/{1,}\s+\S/.test(normalizedLine)) {
+            const tree = { text: '', choices: [] };
+            const stack = [tree];
+            let activeNode = tree;
+            for (let j = i; j < lines.length; j++) {
+                const value = String(lines[j] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
+                const marker = value.match(/^\s*(\/{1,})\s+(.+?)\s*$/);
+                if (marker) {
+                    const level = Math.min(marker[1].length, stack.length);
+                    const parent = stack[level - 1] || tree;
+                    const choice = { label: marker[2].trim(), next: { text: '', choices: [] } };
+                    parent.choices.push(choice);
+                    stack.length = level;
+                    stack[level] = choice.next;
+                    activeNode = choice.next;
+                } else if (value) {
+                    activeNode.text += (activeNode.text ? '\n' : '') + value;
+                } else if (activeNode.text) {
+                    activeNode.text += '\n';
+                }
+            }
+            i = lines.length;
+            html.push(renderArchonDialogueTree(tree));
+            continue;
+        }
         if (!normalizedLine) {
             passageMode = '';
             html.push('<div class="archon-content-spacer"></div>');
@@ -3338,7 +3367,7 @@ function renderArchonContent(content) {
 
 function renderArchonDialogueNode(node) {
     if (!node || typeof node !== 'object') return '';
-    const line = node.text ? `<p class="archon-dialogue-line">${escapeHtml(node.speaker ? node.speaker + ' : ' : '')}${escapeHtml(node.text).replace(/\\n/g, '<br>')}</p>` : '';
+    const line = node.text ? `<p class="archon-dialogue-line">${escapeHtml(node.speaker ? node.speaker + ' : ' : '')}${escapeHtml(node.text).replace(/\r?\n/g, '<br>')}</p>` : '';
     const choices = Array.isArray(node.choices) && node.choices.length
         ? (() => {
             const first = node.choices[0];
@@ -3427,7 +3456,7 @@ function renderArchonQuests(grid) {
             editor = `<section class="archon-editor">
                 <h2>${isMain ? 'Modifier le chapitre principal' : isSub ? 'Modifier le sous-chapitre' : 'Modifier la quête'}</h2>
                 <label>Titre<input id="archonEditTitle" type="text" value="${escapeHtml(item.title || '')}" maxlength="180"></label>
-                ${t.type === 'quest' ? `<label>Description de la quête<textarea id="archonEditDescription" rows="3">${escapeHtml(item.description || '')}</textarea></label><label>Contenu (objectifs, dialogues, remarques… une ligne par paragraphe)<textarea id="archonEditContent" rows="16">${escapeHtml(item.content || '')}</textarea></label>` : ''}
+                ${t.type === 'quest' ? `<label>Description de la quête<textarea id="archonEditDescription" rows="3">${escapeHtml(item.description || '')}</textarea></label><label>Contenu (objectifs, dialogues, remarques… une ligne par paragraphe)<textarea id="archonEditContent" rows="16">${escapeHtml(item.content || '')}</textarea><small class="admin-hint">Choix interactifs : / en début de ligne pour un choix principal, // pour un sous-choix, /// pour un niveau supplémentaire. Les lignes sans marqueur appartiennent au choix précédent. Les « / » utilisés au milieu d’une ligne gardent leur ancien fonctionnement.</small></label>` : ''}
                 ${isMain && item.title === 'Introduction' ? `<label>Commentaires / annotations de l’introduction (modifiables et extensibles)<textarea id="archonEditComments" rows="8" placeholder="ANCRE : passage concerné&#10;COMMENTAIRE : ton commentaire…">${escapeHtml(formatArchonCommentsForEditor(item.comments))}</textarea><small class="admin-hint">Un bloc par commentaire. Tu peux modifier, supprimer ou en ajouter en séparant les blocs par une ligne vide.</small></label>` : ''}
                 <div class="admin-actions"><button class="admin-btn primary" id="archonEditSave">💾 Enregistrer</button><button class="admin-btn" id="archonEditCancel">Annuler</button></div>
             </section>`;
