@@ -3078,22 +3078,38 @@ function renderArchonContent(content) {
     const html = [];
     let passageMode = '';
     for (let i = 0;i < lines.length;) {
-        const normalizedLine = lines[i].replace(/[\u00a0\u202f]/g, ' ').trim();
+        const rawLine = String(lines[i] || '').replace(/[\u00a0\u202f]/g, ' ');
+        const normalizedLine = rawLine.trim();
 
         // Format hiérarchique : / choix principal, // sous-choix, etc.
         // Chaque niveau conserve tous les choix frères actifs : les niveaux
         // suivants sont créés sous chacun de leurs parents, pas seulement
         // sous le dernier choix du groupe.
-        if (/^\/{1,}\s+\S/.test(normalizedLine)) {
+        if (/^\/{1,}\s+\S/.test(rawLine)) {
             const tree = { text: '', choices: [] };
             const activeNodesByLevel = [[tree]];
             // Nombre de choix dans chaque groupe frère, utile quand plusieurs
             // parents possèdent chacun le même groupe de sous-choix.
             const choiceGroupSizes = [];
+            let nextContentIndex = lines.length;
 
             for (let j = i; j < lines.length; j++) {
-                const value = String(lines[j] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
-                const marker = value.match(/^(\/{1,})\s+(.+?)\s*$/);
+                const rawChoiceLine = String(lines[j] || '').replace(/[\u00a0\u202f]/g, ' ');
+                const value = rawChoiceLine.trim();
+
+                // Deux lignes vides consécutives ferment un arbre de choix.
+                // Cela permet plusieurs dialogues interactifs indépendants dans une même quête.
+                if (!value && j + 1 < lines.length &&
+                    !String(lines[j + 1] || '').replace(/[\u00a0\u202f]/g, ' ').trim()) {
+                    nextContentIndex = j + 2;
+                    break;
+                }
+
+                // Une ligne indentée commençant par « / » représente une colonne vide
+                // dans une réponse par branche, et non un nouveau choix.
+                const marker = /^\s+\//.test(rawChoiceLine)
+                    ? null
+                    : value.match(/^(\/{1,})\s+(.+?)\s*$/);
 
                 if (marker) {
                     const level = marker[1].length;
@@ -3131,19 +3147,20 @@ function renderArchonContent(content) {
                     choiceGroupSizes[level] = rawLabels.length;
                 } else if (value) {
                     const activeLevel = activeNodesByLevel[activeNodesByLevel.length - 1] || [tree];
-                    const responseParts = value.split(' / ').map(part => part.trim()).filter(Boolean);
+                    const responseParts = rawChoiceLine.split(' / ').map(part => part.trim());
                     const activeGroupSize = choiceGroupSizes[activeNodesByLevel.length - 1] || activeLevel.length;
                     const hasIndividualChoiceResponses =
                         activeLevel.length > 1 &&
                         activeLevel.length % activeGroupSize === 0 &&
-                        responseParts.length === activeGroupSize &&
-                        responseParts.every(part => /^([^:：]{1,35}?)\s*[：:]\s*.+$/.test(part));
+                        responseParts.length === activeGroupSize;
 
                     if (hasIndividualChoiceResponses) {
-                        // Répète l'association dans chaque groupe frère sous un parent différent :
-                        // réponse 1 pour le premier choix de chaque groupe, réponse 2 pour le second, etc.
+                        // Chaque colonne correspond à la réponse du choix de même rang.
+                        // Les cellules vides sont conservées pour ne pas décaler les réponses.
+                        // L'association est répétée dans chaque groupe frère sous un parent différent.
                         activeLevel.forEach((node, index) => {
-                            node.text += (node.text ? '\n' : '') + responseParts[index % activeGroupSize];
+                            const response = responseParts[index % activeGroupSize];
+                            if (response) node.text += (node.text ? '\n' : '') + response;
                         });
                     } else {
                         // Sinon, la réplique reste commune à tous les choix.
@@ -3166,7 +3183,7 @@ function renderArchonContent(content) {
                 }
             }
 
-            i = lines.length;
+            i = nextContentIndex;
             html.push(renderArchonDialogueTree(tree));
             continue;
         }
