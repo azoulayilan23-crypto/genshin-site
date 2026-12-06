@@ -3153,12 +3153,14 @@ function renderArchonContent(content) {
                                 : null;
 
                             return nestedLabels.map((_, choiceIndex) => {
-                                // Une ligne dont la première colonne est vide contient une réponse
-                                // commune à tous les choix imbriqués (ex. les deux répliques de Venti).
-                                if (sharedResponse && sharedResponse.length) return sharedResponse;
+                                // La réplique choisie par Yve doit apparaître avant la suite commune de Venti.
+                                const selectedYveLine = nestedRow[choiceIndex + 1];
+                                if (sharedResponse && sharedResponse.length) {
+                                    return [selectedYveLine, ...sharedResponse].filter(Boolean);
+                                }
 
                                 const responseRow = group[nestedRowIndex + 1 + choiceIndex];
-                                return responseRow ? responseRow.slice(1).filter(Boolean) : [];
+                                return [selectedYveLine, ...(responseRow ? responseRow.slice(1).filter(Boolean) : [])].filter(Boolean);
                             });
                         })()
                     };
