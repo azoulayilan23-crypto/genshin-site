@@ -1231,12 +1231,18 @@ function base64ToUtf8(base64) {
 }
 
 function githubErrorMessage(status, json) {
-    const details = json && json.message
-        ? ` Détail : ${json.message}`
+    const details = json && (json.message || json.error)
+        ? ` Détail : ${json.message || json.error}`
         : '';
 
     if (status === 401) {
-        return `Jeton refusé (invalide ou expiré).${details}`;
+        const serverError = String(json && (json.error || json.message) || '');
+
+        if (/session administrateur invalide ou expirée/i.test(serverError)) {
+            return 'Session administrateur expirée. Reconnectez-vous à l’espace Admin puis relancez la publication.';
+        }
+
+        return `Authentification GitHub refusée : vérifiez le jeton GitHub configuré.${details}`;
     }
 
     if (status === 403) {
