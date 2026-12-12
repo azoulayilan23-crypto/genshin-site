@@ -1278,6 +1278,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
 ],
     effects: [
         { name: "Radiance astrale", desc: "La <span style='color: #ffa500;'>radiance « Astroconduction </span>» et la <span style='color: #ffa500;'>radiance « Astrodispersion »</span> sont toutes tes deux considérées comme des <span style='color: #ffa500;'>radiances astrales</span>.<br>Les personnages peuvent être affectés par un seul type de radiance à la fois, la <span style='color: #ffa500;'>radiance « Astroconduction »</span> ayant la priorité." }, // ajouté via Admin
+        { name: "étendue polaris", desc: "Lorsqu'une réaction d'Astroconduction est déclenchée, la zone environnante se transforme temporairement en <span style='color: #ffa500;'>étendue polaris</span>. Dans cette étendue polaris, certains personnages passent en <span style='color: #ffa500;'>radiance « Astroconduction »</span>, ce qui accorde des bonus à leurs capacités." }, // ajouté via Admin
     ]
 });
 const LOCAL_GENSHIN_DATA = LOCAL_GENSHIN_SOURCE();
