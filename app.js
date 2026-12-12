@@ -1044,7 +1044,7 @@ function adminCharacterFormHtml() {
         + `<div class="admin-block"><strong>Textes d'ambiance (facultatif)</strong>
             <textarea data-key="infocomp" rows="2" placeholder="Texte d'ambiance de la compétence élémentaire (E), affiché en italique"></textarea>
             <textarea data-key="infoult" rows="2" placeholder="Texte d'ambiance du déchaînement élémentaire (Q), affiché en italique"></textarea>
-            <textarea data-key="passdesk1" rows="2" placeholder="Texte d'ambiance de l'Aptitude passive n°1, affiché en italique"></textarea></div>`;
+            <textarea data-key="passdesc1" rows="2" placeholder="Texte d'ambiance de l'Aptitude passive n°1, affiché en italique"></textarea></div>`;
 
     const constellationsHtml = [1, 2, 3, 4, 5, 6]
         .map(n => adminBlock('c' + n, `c${n}desc`, `Constellation niv. ${n}`, 'Nom')).join('');
