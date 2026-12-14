@@ -2612,23 +2612,26 @@ function effectItemHtml(effect, open) {
             <div class="effect-body">${sanitizeHtml(effect.desc || '<em>Aucune description.</em>')}</div></div>`;
 }
 
-// Effets du personnage réellement cités (mots-clés jaunes) dans la page en cours (carte Aptitudes ou Constellation)
+// Effets réellement cités (mots-clés jaunes) dans la page ou la description actuellement consultée.
+// Les effets du personnage et les effets globaux suivent exactement la même règle d'affichage.
 function getScopedEffects(item, scopeEl) {
-    const own = item ? getCharacterEffects(item) : [];
-    if (!scopeEl) return own;
+    const candidates = [...(item ? getCharacterEffects(item) : []), ...getGlobalEffects()];
+    if (!scopeEl) return candidates;
     const used = new Set();
-    scopeEl.querySelectorAll('.kw').forEach(kw => {
-        const effect = findEffectByName(item, kw.getAttribute('data-effet')) || findEffectByName(item, kw.textContent);
+    scopeEl.querySelectorAll('.kw, .effect-chip').forEach(kw => {
+        const attr = kw.getAttribute('data-effet');
+        const text = kw.textContent;
+        const effect = candidates.find(e => normalizeText(e.nom) === normalizeText(attr)) ||
+            candidates.find(e => normalizeText(e.nom) === normalizeText(text));
         if (effect) used.add(normalizeText(effect.nom));
     });
-    return own.filter(effect => used.has(normalizeText(effect.nom)));
+    return candidates.filter(effect => used.has(normalizeText(effect.nom)));
 }
 
-// Ouvre le panneau « Effets associés » (item = personnage, ou null pour un effet global seul), avec l'effet demandé déplié.
-// scopeEl = carte cliquée : seuls les effets cités dans cette page sont listés, plus les effets globaux
+// Ouvre le panneau « Effets associés » avec l'effet demandé déplié.
+// Seuls les effets réellement liés à des mots-clés dans la page ou la description consultée sont listés.
 function openEffectsPopup(item, effectName, scopeEl) {
     const effects = getScopedEffects(item, scopeEl);
-    if (item) getGlobalEffects().forEach(g => { if (!effects.some(e => normalizeText(e.nom) === normalizeText(g.nom))) effects.push(g); });
     const found = findEffectByName(item, effectName);
     if (found && !effects.some(e => normalizeText(e.nom) === normalizeText(found.nom))) effects.push(found);   // effet global : ajouté à la liste
     if (!effects.length) {
