@@ -2615,7 +2615,11 @@ function effectItemHtml(effect, open) {
 // Effets réellement cités (mots-clés jaunes) dans la page ou la description actuellement consultée.
 // Les effets du personnage et les effets globaux suivent exactement la même règle d'affichage.
 function getScopedEffects(item, scopeEl) {
-    const candidates = [...(item ? getCharacterEffects(item) : []), ...getGlobalEffects()];
+    const allEffects = [...(item ? getCharacterEffects(item) : []), ...getGlobalEffects()];
+    // En cas de même nom, l'effet propre au personnage reste prioritaire sur le global.
+    const candidates = allEffects.filter((effect, index) =>
+        allEffects.findIndex(other => normalizeText(other.nom) === normalizeText(effect.nom)) === index
+    );
     if (!scopeEl) return candidates;
     const used = new Set();
     scopeEl.querySelectorAll('.kw, .effect-chip').forEach(kw => {
