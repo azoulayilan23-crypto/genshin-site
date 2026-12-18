@@ -1148,7 +1148,6 @@ function adminArtifactFormHtml() {
         <div class="admin-grid">
             ${adminTextField('name', ADMIN_CATEGORIES.artifacts.nameLabel, 'required')}
             ${adminSelectField('type', 'Type d\'artéfact :', ADMIN_ARTIFACT_TYPES)}
-            ${adminRarityField([5, 4])}
             ${adminListField('obtention', 'Obtention :', ['Donjon'], 'Donjon')}
             ${adminListField('set', 'Nom du set :', artifactSetNames())}
             ${adminIconField('artifacts')}
@@ -1156,7 +1155,7 @@ function adminArtifactFormHtml() {
             ${adminTextareaField('bonus4', 'Bonus de set (4 pièces) :', 2)}
             ${adminTextareaField('description', 'Description :')}
         </div>
-        <p class="admin-hint">Le nom du set se termine par « : » dans data.js, c'est ajouté automatiquement. Si le set existe déjà, ses bonus sont préremplis.</p>`;
+        <p class="admin-hint">Chaque artéfact ajouté est automatiquement créé en versions 5★ et 4★. Le nom du set se termine par « : » dans data.js, c'est ajouté automatiquement. Si le set existe déjà, ses bonus sont préremplis.</p>`;
 }
 
 function collectArtifact(val) {
@@ -2192,6 +2191,8 @@ function setupEditPicker(grid) {
     let shown = [];
     if (adminCategory === 'artifacts') {
         const drawSets = () => {
+            const pickerLabel = document.querySelector('.edit-picker label');
+            if (pickerLabel) pickerLabel.textContent = 'Quel set souhaitez-vous modifier ?';
             const query = search.value.trim().toLocaleLowerCase('fr');
             const sets = [...new Set((LOCAL_GENSHIN_DATA.artifacts || []).map(item => item.set).filter(Boolean))]
                 .filter(set => !query || set.toLocaleLowerCase('fr').includes(query))
@@ -2202,6 +2203,8 @@ function setupEditPicker(grid) {
             ).join('') + (!sets.length ? '<p class="admin-hint">Aucun set trouvé.</p>' : '');
         };
         const drawPieces = () => {
+            const pickerLabel = document.querySelector('.edit-picker label');
+            if (pickerLabel) pickerLabel.textContent = 'Pièces du set sélectionné :';
             const pieces = (LOCAL_GENSHIN_DATA.artifacts || []).filter(item => item.set === adminArtifactSetTarget)
                 .reduce((unique, item) => {
                     const key = item.type || item.name;
@@ -2324,6 +2327,7 @@ function renderAdmin(grid) {
         btn.addEventListener('click', () => {
             adminMode = btn.getAttribute('data-admin-mode');
             adminEditTarget = null;
+            adminArtifactSetTarget = '';
             renderAdmin(grid);
         });
     });
