@@ -3224,6 +3224,17 @@ function renderArchonContent(content) {
             let nestedChoices = null;
             let labels;
 
+            // Une ligne contenant des séparateurs mais moins de deux propositions réelles
+            // est une réplique répartie sur plusieurs colonnes, pas un choix interactif.
+            const actualInitialChoices = group[0].filter(value => String(value || '').trim());
+            if (actualInitialChoices.length < 2) {
+                group.flat().filter(value => String(value || '').trim()).forEach(value => {
+                    const parsed = splitSpeaker(value);
+                    html.push(`<p class="archon-dialogue-line archon-content-dialogue">${parsed.speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(parsed.speaker)} :</strong> ` : ''}${escapeHtml(parsed.text)}</p>`);
+                });
+                continue;
+            }
+
             // Certaines lignes commencent par une réplique suivie de deux choix :
             // « Venti : ... / Yve : choix 1 / choix 2 ». Les lignes suivantes,
             // dont la première colonne est vide, sont alors communes aux deux branches.
@@ -3260,11 +3271,13 @@ function renderArchonContent(content) {
                     : null;
                 const nestedLabels = nestedRow.slice(1).map(value => splitSpeaker(value).text);
                 if (sharedContinuation && sharedContinuation.length) {
-                    // Une ligne à première colonne vide est une suite commune aux deux branches.
+                    // Une ligne décalée dans les colonnes est une suite commune aux deux branches.
+                    // On la rattache explicitement à chaque réponse pour que l'interface l'affiche.
                     nestedChoices = {
-                        firstBranch: group.slice(1, nestedRowIndex).map(row => row[0] || '').filter(Boolean),
-                        secondBranch: group.slice(1, nestedRowIndex).map(row => row[1] || '').filter(Boolean),
-                        sharedContinuation
+                        branchResponses: [
+                            [...group.slice(1, nestedRowIndex).map(row => row[0] || '').filter(Boolean), ...sharedContinuation],
+                            [...group.slice(1, nestedRowIndex).map(row => row[1] || '').filter(Boolean), ...sharedContinuation]
+                        ]
                     };
                 } else if (nestedLabels.length > 1 && nestedLabels.every(Boolean)) {
                     nestedChoices = {
@@ -3864,7 +3877,11 @@ function renderArchonQuests(grid) {
                 result.hidden = false;
                 const seen = new Set();
                 result.innerHTML = variants.map(line => {
-                    const raw = String(line[Math.min(index, line.length - 1)] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
+                    let selectedValue = String(line[index] || '').trim();
+                    const populatedCells = line.filter(value => String(value || '').trim());
+                    // Une réplique présente dans une seule colonne est une suite commune à tous les choix.
+                    if (!selectedValue && populatedCells.length === 1) selectedValue = String(populatedCells[0] || '');
+                    const raw = selectedValue.replace(/[\u00a0\u202f]/g, ' ').trim();
                     const original = String(line[0] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
                     const parsed = raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
                     const originalParsed = original.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
