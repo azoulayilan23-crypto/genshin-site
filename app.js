@@ -2744,9 +2744,8 @@ function getScopedEffects(item, scopeEl) {
 // Seuls les effets réellement liés à des mots-clés dans la page ou la description consultée sont listés.
 function openEffectsPopup(item, effectName, scopeEl) {
     const effects = getScopedEffects(item, scopeEl);
-    if (item) getGlobalEffects().forEach(g => { if (!effects.some(e => normalizeText(e.nom) === normalizeText(g.nom))) effects.push(g); });
     const found = findEffectByName(item, effectName);
-    if (found && !effects.some(e => normalizeText(e.nom) === normalizeText(found.nom))) effects.push(found);   // effet global : ajouté à la liste
+    // Le clic peut ouvrir l'effet visé même s'il n'est pas listé dans les autres mots-clés de la page.
     if (!effects.length) {
         showToast('Aucun effet associé n\'est défini pour ce personnage.', true, 3500);
         return;
