@@ -1043,7 +1043,8 @@ function adminCharacterFormHtml() {
     const talentsHtml = ADMIN_TALENTS.map(([nk, dk, label]) => adminBlock(nk, dk, label, 'Nom')).join('')
         + `<div class="admin-block"><strong>Textes d'ambiance (facultatif)</strong>
             <textarea data-key="infocomp" rows="2" placeholder="Texte d'ambiance de la compétence élémentaire (E), affiché en italique"></textarea>
-            <textarea data-key="infoult" rows="2" placeholder="Texte d'ambiance du déchaînement élémentaire (Q), affiché en italique"></textarea></div>`;
+            <textarea data-key="infoult" rows="2" placeholder="Texte d'ambiance du déchaînement élémentaire (Q), affiché en italique"></textarea>
+            <textarea data-key="infopass1" rows="2" placeholder="Texte d'ambiance de l'Aptitude passive n°1, affiché en italique"></textarea></div>`;
 
     const constellationsHtml = [1, 2, 3, 4, 5, 6]
         .map(n => adminBlock('c' + n, `c${n}desc`, `Constellation niv. ${n}`, 'Nom')).join('');
@@ -1103,7 +1104,7 @@ function collectCharacter(val) {
         if (val('effet' + n)) item['effet' + n] = val('effet' + n);
         if (val('effetdesc' + n)) item['effetdesc' + n] = val('effetdesc' + n);
     }
-    ['infocomp', 'infoult'].forEach(k => { if (val(k)) item[k] = val(k); });
+    ['infocomp', 'infoult', 'infopass1'].forEach(k => { if (val(k)) item[k] = val(k); });
     return item;
 }
 
@@ -2017,7 +2018,7 @@ function makeFormVal(form, ctx) {
 // Fusionne le formulaire avec l'élément d'origine : mêmes clés, même ordre, clés inconnues du formulaire conservées
 function mergeEditedItem(original, collected) {
     const POWER = ADMIN_POWER_KEYS.map(([k]) => k);
-    const OPTIONAL = ['infocomp', 'infoult'];
+    const OPTIONAL = ['infocomp', 'infoult', 'infopass1'];
     for (let n = 1;n <= MAX_EFFECTS;n++) OPTIONAL.push('effet' + n, 'effetdesc' + n);
     const result = {};
     const origPower = POWER.find(k => k in original);
@@ -2094,6 +2095,7 @@ function prefillForm(form, category, item) {
         for (let n = 1;n <= MAX_EFFECTS;n++) { setField('effet' + n, item['effet' + n]); setText('effetdesc' + n); }
         setText('infocomp');
         setText('infoult');
+        setText('infopass1');
     } else if (category === 'weapons') {
         ['name', 'type', 'rarity', 'obtention', 'main', 'sub', 'names'].forEach(k => setField(k, item[k]));
         setText('effect');
@@ -4418,6 +4420,7 @@ function render() {
                     <div class="talent-box">
                         <div class="talent-name">💥 Aptitude passive n°1 : ${sanitizeHtml(item.passive1)}</div>
                         <p class="talent-desc">${sanitizeHtml(item.passdesc1 || 'Aucune description disponible.')}</p>
+                        ${item.infopass1 ? `<p class="talent-lore">${sanitizeHtml(item.infopass1)}</p>` : ''}
                     </div>
                 `;
             }
