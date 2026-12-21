@@ -933,7 +933,6 @@ let adminCategory = 'characters';
 let adminMode = 'add';          // 'add' (ajouter) ou 'edit' (modifier un élément existant)
 let adminEditTarget = null;     // élément en cours de modification
 let adminEditCtx = null;        // valeurs d'origine du formulaire de modification
-let adminArtifactSetTarget = ''; // set sélectionné dans l'éditeur d'artéfacts
 
 const ADMIN_ARTIFACT_TYPES = ['Fleur de la vie', 'Plume de la mort', 'Sables du temps', 'Coupe d\'éonothème', 'Diadème de Logos'];
 const ADMIN_WEAPON_SUBSTATS = ['ATQ %', 'PV %', 'DÉF %', 'Maîtrise élémentaire', 'Recharge d\'énergie', 'Taux CRIT', 'DGT CRIT', 'Bonus de DGT physiques'];
@@ -1148,6 +1147,7 @@ function adminArtifactFormHtml() {
         <div class="admin-grid">
             ${adminTextField('name', ADMIN_CATEGORIES.artifacts.nameLabel, 'required')}
             ${adminSelectField('type', 'Type d\'artéfact :', ADMIN_ARTIFACT_TYPES)}
+            ${adminRarityField([5, 4])}
             ${adminListField('obtention', 'Obtention :', ['Donjon'], 'Donjon')}
             ${adminListField('set', 'Nom du set :', artifactSetNames())}
             ${adminIconField('artifacts')}
@@ -1155,7 +1155,7 @@ function adminArtifactFormHtml() {
             ${adminTextareaField('bonus4', 'Bonus de set (4 pièces) :', 2)}
             ${adminTextareaField('description', 'Description :')}
         </div>
-        <p class="admin-hint">Chaque artéfact ajouté est automatiquement créé en versions 5★ et 4★. Le nom du set se termine par « : » dans data.js, c'est ajouté automatiquement. Si le set existe déjà, ses bonus sont préremplis.</p>`;
+        <p class="admin-hint">Le nom du set se termine par « : » dans data.js, c'est ajouté automatiquement. Si le set existe déjà, ses bonus sont préremplis.</p>`;
 }
 
 function collectArtifact(val) {
@@ -1417,34 +1417,6 @@ async function publishAddition(item) {
     return publishPending(`Ajout via l'Admin : ${item.name}`, `« ${item.name} »`);
 }
 
-function commitNewArtifactPair(item) {
-    const variants = [5, 4].map(rarity => ({ ...item, rarity }));
-    const duplicate = variants.find(variant =>
-        LOCAL_GENSHIN_DATA.artifacts.some(existing => itemKey('artifacts', existing) === itemKey('artifacts', variant))
-    );
-    if (duplicate) {
-        showToast(`❌ L'artéfact « ${item.name} » (${item.type || 'type inconnu'}) existe déjà en ${duplicate.rarity}★.`, true, 5000);
-        return false;
-    }
-    variants.forEach(variant => customItems.artifacts.push(variant));
-    if (!rebuildDataFromSource()) LOCAL_GENSHIN_DATA.artifacts.push(...variants);
-    try { localStorage.setItem(CUSTOM_STORAGE_KEYS.artifacts, JSON.stringify(customItems.artifacts)); } catch (err) { console.error(err); }
-    if (!HAS_SOURCE) {
-        showToast('⚠️ Les versions 5★ et 4★ ont été ajoutées dans ce navigateur, mais le téléchargement est bloqué : convertissez d’abord votre data.js.', true, 12000);
-        document.querySelector('.tab-btn[data-tab="artifacts"]').click();
-        return true;
-    }
-    if (githubReady(loadGithubSettings())) {
-        showToast(`⏳ « ${item.name} » ajouté en 5★ et 4★. Publication sur GitHub en cours…`, false, 3500);
-        publishPending(`Ajout via l'Admin : ${item.name} (5★ et 4★)`, `« ${item.name} » (5★ et 4★)`);
-    } else {
-        downloadDataJs();
-        showToast(`✅ « ${item.name} » ajouté en versions 5★ et 4★ ! Remplacez votre ancien data.js par le fichier téléchargé.`, false, 9000);
-    }
-    document.querySelector('.tab-btn[data-tab="artifacts"]').click();
-    return true;
-}
-
 function commitNewItem(category, item) {
     const info = ADMIN_CATEGORIES[category];
     const key = itemKey(category, item);
@@ -1478,7 +1450,7 @@ function commitNewItem(category, item) {
 }
 
 // Enregistre la modification d'un élément déjà présent (ou ajouté mais pas encore publié)
-function commitEditedItem(category, original, newItem, deferFinalize = false) {
+function commitEditedItem(category, original, newItem) {
     const info = ADMIN_CATEGORIES[category];
     const origKey = itemKey(category, original);
     const newKey = itemKey(category, newItem);
@@ -1515,7 +1487,6 @@ function commitEditedItem(category, original, newItem, deferFinalize = false) {
         showToast('❌ Modification impossible : data.js n\'a pas pu être relu correctement.', true, 6000);
         return false;
     }
-    if (deferFinalize) return true;
     const tab = document.querySelector(`.tab-btn[data-tab="${category === 'effects' ? 'admin' : category}"]`);
     if (!hasPendingChanges()) {
         showToast(`ℹ️ « ${newItem.name} » est revenu à sa version d'origine : rien à enregistrer.`, false, 5000);
@@ -1529,37 +1500,6 @@ function commitEditedItem(category, original, newItem, deferFinalize = false) {
     } else {
         downloadDataJs();
         showToast(`✅ « ${newItem.name} » modifié ! Remplacez votre ancien data.js par le fichier téléchargé.`, false, 8000);
-    }
-    if (tab) tab.click();
-    return true;
-}
-
-function commitEditedArtifactPair(original, edited) {
-    const siblings = (LOCAL_GENSHIN_DATA.artifacts || []).filter(item =>
-        item.name === original.name && item.type === original.type && item.set === original.set
-    );
-    if (!siblings.length) return false;
-    let changed = false;
-    for (const sibling of siblings) {
-        const updated = { ...edited, rarity: sibling.rarity };
-        if (commitEditedItem('artifacts', sibling, updated, true)) changed = true;
-    }
-    if (!changed) {
-        showToast('ℹ️ Aucune modification à enregistrer.', false, 3500);
-        return false;
-    }
-    const tab = document.querySelector('.tab-btn[data-tab="artifacts"]');
-    if (!hasPendingChanges()) {
-        showToast(`ℹ️ « ${edited.name} » est revenu à sa version d'origine : rien à enregistrer.`, false, 5000);
-        if (tab) tab.click();
-        return true;
-    }
-    if (githubReady(loadGithubSettings())) {
-        showToast(`⏳ « ${edited.name} » modifié pour ses versions 5★ et 4★. Publication sur GitHub en cours…`, false, 3500);
-        publishPending(`Modification du set via l'Admin : ${edited.name} (5★ et 4★)`, `« ${edited.name} » (5★ et 4★)`, 'modifié et publié');
-    } else {
-        downloadDataJs();
-        showToast(`✅ « ${edited.name} » modifié pour ses versions 5★ et 4★ ! Remplacez votre ancien data.js par le fichier téléchargé.`, false, 9000);
     }
     if (tab) tab.click();
     return true;
@@ -2189,51 +2129,6 @@ function setupEditPicker(grid) {
     const search = document.getElementById('editSearch');
     const results = document.getElementById('editResults');
     let shown = [];
-    if (adminCategory === 'artifacts') {
-        const drawSets = () => {
-            const pickerLabel = document.querySelector('.edit-picker label');
-            if (pickerLabel) pickerLabel.textContent = 'Quel set souhaitez-vous modifier ?';
-            const query = search.value.trim().toLocaleLowerCase('fr');
-            const sets = [...new Set((LOCAL_GENSHIN_DATA.artifacts || []).map(item => item.set).filter(Boolean))]
-                .filter(set => !query || set.toLocaleLowerCase('fr').includes(query))
-                .sort((a, b) => a.localeCompare(b, 'fr'));
-            shown = sets.slice(0, 80);
-            results.innerHTML = shown.map((set, i) =>
-                `<button type="button" class="edit-result" data-idx="${i}">${escapeHtml(set.replace(/\s*:\s*$/, ''))} <small>Set d'artéfacts</small></button>`
-            ).join('') + (!sets.length ? '<p class="admin-hint">Aucun set trouvé.</p>' : '');
-        };
-        const drawPieces = () => {
-            const pickerLabel = document.querySelector('.edit-picker label');
-            if (pickerLabel) pickerLabel.textContent = 'Pièces du set sélectionné :';
-            const pieces = (LOCAL_GENSHIN_DATA.artifacts || []).filter(item => item.set === adminArtifactSetTarget)
-                .reduce((unique, item) => {
-                    const key = item.type || item.name;
-                    const current = unique.get(key);
-                    if (!current || Number(item.rarity) > Number(current.rarity)) unique.set(key, item);
-                    return unique;
-                }, new Map());
-            shown = [...pieces.values()].sort((a, b) => ADMIN_ARTIFACT_TYPES.indexOf(a.type) - ADMIN_ARTIFACT_TYPES.indexOf(b.type));
-            results.innerHTML = `<p class="admin-hint">Choisis l'une des cinq pièces du set « ${escapeHtml(adminArtifactSetTarget.replace(/\s*:\s*$/, ''))} ». La modification sera appliquée aux versions 5★ et 4★.</p>`
-                + shown.map((item, i) => `<button type="button" class="edit-result" data-idx="${i}">${escapeHtml(item.name)} <small>${escapeHtml(item.type || '')}</small></button>`).join('')
-                + (!shown.length ? '<p class="admin-hint">Aucune pièce trouvée dans ce set.</p>' : '')
-                + '<button type="button" class="admin-btn small" id="artifactBackToSets">↩️ Choisir un autre set</button>';
-            const back = document.getElementById('artifactBackToSets');
-            if (back) back.addEventListener('click', () => { adminArtifactSetTarget = ''; search.value = ''; drawSets(); });
-        };
-        results.addEventListener('click', e => {
-            const btn = e.target.closest('.edit-result');
-            if (!btn) return;
-            const item = shown[Number(btn.getAttribute('data-idx'))];
-            if (!item) return;
-            if (!adminArtifactSetTarget) { adminArtifactSetTarget = item; search.value = ''; drawPieces(); return; }
-            adminEditTarget = item;
-            renderAdmin(grid);
-        });
-        search.addEventListener('input', () => { if (adminArtifactSetTarget) adminArtifactSetTarget = ''; drawSets(); });
-        drawSets();
-        search.focus();
-        return;
-    }
     const draw = () => {
         const query = search.value.trim().toLowerCase();
         const items = (LOCAL_GENSHIN_DATA[adminCategory] || [])
@@ -2246,7 +2141,7 @@ function setupEditPicker(grid) {
             + (items.length > shown.length ? `<p class="admin-hint">… ${items.length - shown.length} autre(s) : précisez votre recherche.</p>` : '')
             + (!items.length ? '<p class="admin-hint">Aucun résultat.</p>' : '');
     };
-    results.addEventListener('click', e => {
+    results.addEventListener('click', (e) => {
         const btn = e.target.closest('.edit-result');
         if (!btn) return;
         adminEditTarget = shown[Number(btn.getAttribute('data-idx'))];
@@ -2269,8 +2164,8 @@ function renderAdmin(grid) {
             <button type="button" class="admin-mode-btn${adminMode === 'edit' ? ' active' : ''}" data-admin-mode="edit">✏️ Modifier un élément existant</button>
         </div>` : '';
     const pickerHtml = (editing && !adminEditTarget) ? `<div class="edit-picker">
-            <label>${adminCategory === 'artifacts' ? 'Quel set souhaitez-vous modifier ?' : `Quel élément voulez-vous modifier ? (${escapeHtml(ADMIN_CATEGORIES[adminCategory].switchLabel)})`}</label>
-            <input type="text" id="editSearch" placeholder="${adminCategory === 'artifacts' ? 'Rechercher un set…' : 'Tapez une partie du nom…'}" autocomplete="off">
+            <label>Quel élément voulezDirigez modifier ? (${escapeHtml(ADMIN_CATEGORIES[adminCategory].switchLabel)})</label>
+            <input type="text" id="editSearch" placeholder="Tapez une partie du nom…" autocomplete="off">
             <div id="editResults" class="edit-results"></div>
         </div>` : '';
     // Boutons toujours accessibles (même quand le formulaire est masqué dans le choix d'un élément à modifier)
@@ -2315,7 +2210,6 @@ function renderAdmin(grid) {
         btn.addEventListener('click', () => {
             adminCategory = btn.getAttribute('data-admin-cat');
             adminEditTarget = null;
-            adminArtifactSetTarget = '';
             renderAdmin(grid);
         });
     });
@@ -2327,7 +2221,6 @@ function renderAdmin(grid) {
         btn.addEventListener('click', () => {
             adminMode = btn.getAttribute('data-admin-mode');
             adminEditTarget = null;
-            adminArtifactSetTarget = '';
             renderAdmin(grid);
         });
     });
@@ -2367,14 +2260,12 @@ function renderAdmin(grid) {
         e.preventDefault();
         if (editing && adminEditTarget) {
             const edited = buildEditedItem(form, adminCategory, adminEditTarget, adminEditCtx);
-            if (edited && (adminCategory === 'artifacts' ? commitEditedArtifactPair(adminEditTarget, edited) : commitEditedItem(adminCategory, adminEditTarget, edited))) adminEditTarget = null;
+            if (edited && commitEditedItem(adminCategory, adminEditTarget, edited)) adminEditTarget = null;
             return;
         }
         const val = makeFormVal(form, null);
         if (!val('name')) return;
-        const collected = collectors[adminCategory](val);
-        if (adminCategory === 'artifacts') commitNewArtifactPair(collected);
-        else commitNewItem(adminCategory, collected);
+        commitNewItem(adminCategory, collectors[adminCategory](val));
     });
 
     document.getElementById('downloadDataBtn').addEventListener('click', downloadDataJs);
@@ -3207,13 +3098,7 @@ function renderArchonContent(content) {
         if (parts.length > 1) {
             const group = [];
             while (i < lines.length && lines[i].includes(' / ')) {
-                const row = lines[i].split(' / ').map(value => value.trim());
-                // Le slash initial est un marqueur de choix, pas du texte ni une partie du nom du locuteur.
-                // On le retire uniquement au début de la première colonne, sans toucher aux séparateurs internes.
-                if (row.length && /^\/+\s*/.test(row[0])) {
-                    row[0] = row[0].replace(/^\/+\s*/, '');
-                }
-                group.push(row);
+                group.push(lines[i].split(' / ').map(value => value.trim()));
                 i++;
             }
             const splitSpeaker = value => {
@@ -3223,17 +3108,6 @@ function renderArchonContent(content) {
             const initialChoiceCount = group[0].length;
             let nestedChoices = null;
             let labels;
-
-            // Une ligne contenant des séparateurs mais moins de deux propositions réelles
-            // est une réplique répartie sur plusieurs colonnes, pas un choix interactif.
-            const actualInitialChoices = group[0].filter(value => String(value || '').trim());
-            if (actualInitialChoices.length < 2) {
-                group.flat().filter(value => String(value || '').trim()).forEach(value => {
-                    const parsed = splitSpeaker(value);
-                    html.push(`<p class="archon-dialogue-line archon-content-dialogue">${parsed.speaker ? `<strong class="archon-dialogue-speaker">${escapeHtml(parsed.speaker)} :</strong> ` : ''}${escapeHtml(parsed.text)}</p>`);
-                });
-                continue;
-            }
 
             // Certaines lignes commencent par une réplique suivie de deux choix :
             // « Venti : ... / Yve : choix 1 / choix 2 ». Les lignes suivantes,
@@ -3271,13 +3145,11 @@ function renderArchonContent(content) {
                     : null;
                 const nestedLabels = nestedRow.slice(1).map(value => splitSpeaker(value).text);
                 if (sharedContinuation && sharedContinuation.length) {
-                    // Une ligne décalée dans les colonnes est une suite commune aux deux branches.
-                    // On la rattache explicitement à chaque réponse pour que l'interface l'affiche.
+                    // Une ligne à première colonne vide est une suite commune aux deux branches.
                     nestedChoices = {
-                        branchResponses: [
-                            [...group.slice(1, nestedRowIndex).map(row => row[0] || '').filter(Boolean), ...sharedContinuation],
-                            [...group.slice(1, nestedRowIndex).map(row => row[1] || '').filter(Boolean), ...sharedContinuation]
-                        ]
+                        firstBranch: group.slice(1, nestedRowIndex).map(row => row[0] || '').filter(Boolean),
+                        secondBranch: group.slice(1, nestedRowIndex).map(row => row[1] || '').filter(Boolean),
+                        sharedContinuation
                     };
                 } else if (nestedLabels.length > 1 && nestedLabels.every(Boolean)) {
                     nestedChoices = {
@@ -3877,11 +3749,7 @@ function renderArchonQuests(grid) {
                 result.hidden = false;
                 const seen = new Set();
                 result.innerHTML = variants.map(line => {
-                    let selectedValue = String(line[index] || '').trim();
-                    const populatedCells = line.filter(value => String(value || '').trim());
-                    // Une réplique présente dans une seule colonne est une suite commune à tous les choix.
-                    if (!selectedValue && populatedCells.length === 1) selectedValue = String(populatedCells[0] || '');
-                    const raw = selectedValue.replace(/[\u00a0\u202f]/g, ' ').trim();
+                    const raw = String(line[Math.min(index, line.length - 1)] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
                     const original = String(line[0] || '').replace(/[\u00a0\u202f]/g, ' ').trim();
                     const parsed = raw.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
                     const originalParsed = original.match(/^([^:：]{1,50}?)\s*[：:]\s*(.*)$/);
