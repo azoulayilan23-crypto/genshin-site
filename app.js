@@ -3211,7 +3211,7 @@ function renderArchonContent(content) {
                 // Le slash initial est un marqueur de choix, pas du texte ni une partie du nom du locuteur.
                 // On le retire uniquement au début de la première colonne, sans toucher aux séparateurs internes.
                 if (row.length && /^\\/+\\s*/.test(row[0])) {
-                    row[0] = row[0].replace(/^\\/+\\s*/, '');
+                    row[0] = row[0].replace(/^\/+\s*/, '');
                 }
                 group.push(row);
                 i++;
