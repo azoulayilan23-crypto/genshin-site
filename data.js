@@ -1301,6 +1301,11 @@ const LOCAL_GENSHIN_SOURCE = () => ({
                 "id": "sub-1797868967816",
                 "title": "Chapitre VII - Acte 8 : Le monde qu'elle aime",
                 "quests": []
+            },
+            {
+                "id": "sub-1797868987293",
+                "title": "À suivre...",
+                "quests": []
             }
         ]
     }
