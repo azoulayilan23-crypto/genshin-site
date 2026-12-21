@@ -1294,7 +1294,7 @@ const LOCAL_GENSHIN_SOURCE = () => ({
             },
             {
                 "id": "sub-1796397599739",
-                "title": "À suivre...",
+                "title": "Chapitre VII - Acte 7 : Vers une aube immaculée",
                 "quests": []
             }
         ]
